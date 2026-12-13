@@ -1,0 +1,1959 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Simulasi & Monitoring NPL — Cabang 021</title>
+<script src="https://cdn.sheetjs.com/xlsx-0.20.2/package/dist/xlsx.full.min.js"></script>
+<style>
+  :root {
+    --primary: #1e3a8a;
+    --primary-light: #eff6ff;
+    --bg: #f8fafc;
+    --card: #ffffff;
+    --text: #0f172a;
+    --muted: #64748b;
+    --border: #e2e8f0;
+    --success: #059669;
+    --danger: #dc2626;
+    --warning: #d97706;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: 'Segoe UI', Arial, sans-serif; }
+  body { background: var(--bg); color: var(--text); font-size: 13px; padding: 14px; }
+  .container { max-width: 1480px; margin: 0 auto; }
+
+  .header {
+    position: relative;
+    overflow: hidden;
+    background: linear-gradient(120deg, #0f172a 0%, #1d4ed8 48%, #0284c7 82%, #0d9488 100%);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    border-radius: 14px;
+    padding: 16px 20px;
+    margin-bottom: 14px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    box-shadow: 0 10px 25px -5px rgba(29, 78, 216, 0.28), 0 4px 10px -4px rgba(15, 23, 42, 0.2);
+    color: #ffffff;
+  }
+  .header::before {
+    content: "";
+    position: absolute;
+    width: 260px;
+    height: 260px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(251, 191, 36, 0.24) 0%, rgba(251, 191, 36, 0) 70%);
+    top: -110px;
+    right: -60px;
+    pointer-events: none;
+  }
+  .header::after {
+    content: "";
+    position: absolute;
+    width: 200px;
+    height: 200px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(52, 211, 153, 0.22) 0%, rgba(52, 211, 153, 0) 70%);
+    bottom: -100px;
+    left: 24%;
+    pointer-events: none;
+  }
+  .header-brand {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .header-badge-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 11px;
+    background: linear-gradient(135deg, #fbbf24 0%, #f97316 100%);
+    color: #0f172a;
+    font-weight: 900;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(249, 115, 22, 0.4);
+    flex-shrink: 0;
+  }
+  .header h1 {
+    font-size: 17.5px;
+    color: #ffffff;
+    font-weight: 800;
+    letter-spacing: 0.3px;
+    text-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+  }
+  .header p {
+    font-size: 12px;
+    color: #e0f2fe;
+    margin-top: 4px;
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    background: rgba(255, 255, 255, 0.12);
+    padding: 3px 10px;
+    border-radius: 999px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+  }
+  .toolbar {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+  }
+  .save-pill {
+    font-size: 11.5px;
+    color: #ecfeff;
+    background: rgba(15, 23, 42, 0.35);
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    padding: 5px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+  }
+  button, select, input { font-family: inherit; font-size: 12.5px; }
+  .btn {
+    border: 1px solid var(--border); background: var(--card); color: var(--text);
+    padding: 7px 12px; border-radius: 8px; cursor: pointer; font-weight: 600;
+    transition: transform 0.12s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .btn:hover { background: #f1f5f9; transform: translateY(-1px); }
+  .btn.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn-primary { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .btn-primary:hover { background: #172554; }
+  .btn-danger { color: var(--danger); border-color: #fecaca; background: #fef2f2; }
+
+  .header .btn {
+    background: rgba(255, 255, 255, 0.14);
+    color: #ffffff;
+    border: 1px solid rgba(255, 255, 255, 0.28);
+    backdrop-filter: blur(6px);
+  }
+  .header .btn:hover {
+    background: rgba(255, 255, 255, 0.25);
+    border-color: rgba(255, 255, 255, 0.45);
+  }
+  .header .btn.active {
+    background: #fbbf24;
+    color: #0f172a;
+    border-color: #fde68a;
+    box-shadow: 0 3px 10px rgba(251, 191, 36, 0.45);
+  }
+  .header .btn-primary {
+    background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+    color: #ffffff;
+    border: 1px solid rgba(167, 243, 208, 0.5);
+    box-shadow: 0 4px 12px rgba(5, 150, 105, 0.35);
+  }
+  .header .btn-primary:hover {
+    background: linear-gradient(135deg, #34d399 0%, #059669 100%);
+  }
+  .header .btn-danger {
+    background: rgba(239, 68, 68, 0.22);
+    color: #fee2e2;
+    border: 1px solid rgba(252, 165, 165, 0.45);
+  }
+  .header .btn-danger:hover {
+    background: rgba(220, 38, 38, 0.45);
+    color: #ffffff;
+  }
+
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+  .tab {
+    border: 1px solid var(--border); background: var(--card); padding: 8px 14px;
+    border-radius: 8px; cursor: pointer; font-weight: 700; color: var(--muted);
+  }
+  .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+  .badge {
+    background: rgba(0,0,0,0.08); padding: 2px 6px; border-radius: 999px;
+    font-size: 11px; margin-left: 4px;
+  }
+  .tab.active .badge { background: rgba(255,255,255,0.22); }
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 10px; margin-bottom: 12px;
+  }
+  .kpi {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px;
+  }
+  .kpi-title { font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; }
+  .kpi-val { font-size: 20px; font-weight: 800; margin: 4px 0; }
+  .kpi-sub { font-size: 11.5px; color: var(--muted); display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .pill { padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 700; display: inline-block; }
+  .pill-good { background: #d1fae5; color: #065f46; }
+  .pill-bad { background: #fee2e2; color: #991b1b; }
+  .pill-neutral { background: #f1f5f9; color: #334155; }
+  .panel {
+    background: var(--card); border: 1px solid var(--border); border-radius: 10px;
+    padding: 12px 14px; margin-bottom: 12px;
+  }
+  .panel-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px; }
+  .panel-title { font-size: 13px; font-weight: 700; color: var(--primary); }
+  .fastar-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 8px; }
+  .fastar-item { border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; background: #f8fafc; }
+  .fastar-item-top { display: flex; justify-content: space-between; font-size: 11.5px; margin-bottom: 6px; }
+  .fastar-unit { font-weight: 800; color: var(--primary); }
+  .fastar-kyd-base { color: var(--muted); }
+  .fastar-input-row { display: flex; align-items: center; gap: 6px; }
+  .fastar-prefix { font-size: 11px; font-weight: 700; color: var(--muted); }
+  .fastar-input { width: 100%; padding: 5px 8px; border: 1px solid var(--border); border-radius: 6px; text-align: right; font-weight: 700; background: #fff; }
+  .fastar-foot { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 6px; }
+  .filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .filter-group { display: flex; flex-wrap: wrap; gap: 6px; }
+  .filters input, .filters select { padding: 6px 9px; border: 1px solid var(--border); border-radius: 7px; background: #fff; }
+  .table-wrap { overflow-x: auto; max-height: 540px; border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th { position: sticky; top: 0; background: #f1f5f9; color: var(--text); font-weight: 700; padding: 8px; border-bottom: 1px solid var(--border); text-align: left; z-index: 1; }
+  td { padding: 6px 8px; border-bottom: 1px solid #f1f5f9; vertical-align: middle; }
+  th.num, td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  tr.row-simulated { background: #f0fdf4; }
+  tr.row-jt-overdue { background: #fef2f2; }
+  tr.row-jt-current-month { background: #fffbeb; }
+  .kol-badge { padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 700; display: inline-block; }
+  .kol-1 { background: #dcfce7; color: #166534; }
+  .kol-2 { background: #dbeafe; color: #1e40af; }
+  .kol-3 { background: #fef3c7; color: #92400e; }
+  .kol-4 { background: #ffedd5; color: #9a3412; }
+  .kol-5 { background: #fee2e2; color: #991b1b; }
+  .kol-0 { background: #e2e8f0; color: #334155; }
+  .kol-sub-hint { display: block; font-size: 10px; color: var(--muted); margin-top: 2px; }
+  .action-select, .note-input, .pay-input, .dpd-input, .jt-input {
+    border: 1px solid var(--border); border-radius: 6px; padding: 4px 6px; font-size: 12px; background: #fff;
+  }
+  .pay-input, .dpd-input { text-align: right; width: 105px; }
+  .jt-input { width: 98px; }
+  .jt-overdue { border-color: #ef4444; color: #b91c1c; font-weight: 700; }
+  .jt-current-month { border-color: #f59e0b; color: #b45309; font-weight: 700; }
+  .note-input { width: 140px; }
+  .cloud-dot { width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1; display: inline-block; margin-right: 6px; }
+  .cloud-dot.online { background: #34d399; box-shadow: 0 0 8px #34d399; }
+  .cloud-dot.syncing { background: #fbbf24; box-shadow: 0 0 8px #fbbf24; }
+  .cloud-dot.error { background: #f87171; box-shadow: 0 0 8px #f87171; }
+  .modal { display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.5); z-index: 50; align-items: center; justify-content: center; padding: 14px; }
+  .modal.show { display: flex; }
+  .modal-box { background: #fff; border-radius: 10px; width: 100%; max-width: 460px; padding: 18px; border: 1px solid var(--border); max-height: 90vh; overflow-y: auto; }
+  .modal-box.xl { max-width: 840px; }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .modal-head h3 { font-size: 15px; color: var(--primary); }
+  .md-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+  .md-kyd-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-bottom: 10px; }
+  .md-kyd-card { border: 1px solid var(--border); border-radius: 7px; padding: 8px; }
+  .md-kyd-card label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .md-kyd-card input { width: 100%; padding: 5px 7px; border: 1px solid var(--border); border-radius: 6px; text-align: right; }
+  .md-textarea { width: 100%; height: 150px; padding: 8px; border: 1px solid var(--border); border-radius: 7px; font-family: monospace; font-size: 11.5px; }
+  .md-preview { margin-top: 8px; padding: 8px; background: #f8fafc; border: 1px solid var(--border); border-radius: 7px; font-size: 12px; }
+  .md-help { font-size: 11px; color: var(--muted); background: #eff6ff; border: 1px solid #bfdbfe; padding: 7px 9px; border-radius: 7px; margin-bottom: 8px; }
+  .fit-screen-mode .table-wrap { max-height: calc(100vh - 380px); }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <div class="header-brand">
+      <div class="header-badge-icon">021</div>
+      <div>
+        <h1>SIMULASI &amp; MONITORING NPL — CABANG 021</h1>
+        <p id="headerSubtitle">Basis Data: MM021.csv &bull; Cabang, Ngadirojo, Punung, Arjosari</p>
+      </div>
+    </div>
+    <div class="toolbar">
+      <span class="save-pill" id="saveStatus">Siap</span>
+      <button class="btn" onclick="openCloudModal()"><span class="cloud-dot" id="cloudDot"></span><span id="cloudStatusText">Cloud</span></button>
+      <button class="btn" onclick="openMasterDataModal()">Master Data</button>
+      <button class="btn" id="btnFitPageToggle">Fit Page</button>
+      <button class="btn" onclick="exportCSV()">Export CSV</button>
+      <button class="btn btn-primary" onclick="downloadLaporanPDF()">Cetak PDF</button>
+      <button class="btn btn-danger" onclick="resetAll()">Reset</button>
+    </div>
+  </div>
+
+  <div class="tabs" id="unitTabs"></div>
+
+  <div class="kpi-grid">
+    <div class="kpi">
+      <div class="kpi-title">Rasio NPL Simulasi</div>
+      <div class="kpi-val" id="kpiNplRatio">0.00%</div>
+      <div class="kpi-sub">
+        <span>Awal: <strong id="kpiNplBase">0.00%</strong></span>
+        <span class="pill pill-neutral" id="kpiNplDiff">0.00%</span>
+      </div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-title">Total Baki Debet NPL</div>
+      <div class="kpi-val" id="kpiNplNominal">Rp 0,00</div>
+      <div class="kpi-sub">
+        <span>Penurunan: <strong id="kpiNplDrop">Rp 0,00</strong></span>
+      </div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-title">Total Posisi KYD Simulasi</div>
+      <div class="kpi-val" id="kpiKydNominal">Rp 0,00</div>
+      <div class="kpi-sub">
+        <span>KYD Awal: <strong id="kpiKydBase">Rp 0,00</strong></span>
+      </div>
+    </div>
+    <div class="kpi">
+      <div class="kpi-title">Rincian Kolektibilitas Aktif</div>
+      <div class="kpi-sub" id="kpiKolBreakdown" style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:4px;"></div>
+    </div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">Target Rasio NPL</span>
+      <div style="display:flex;align-items:center;gap:6px;">
+        <input type="number" step="0.05" min="0.1" max="50" id="targetNplInput" value="5.00" style="width:72px;padding:4px 6px;border:1px solid var(--border);border-radius:6px;text-align:right;font-weight:700;" oninput="onTargetInputChange(this.value)">
+        <span>%</span>
+      </div>
+    </div>
+    <div id="targetResult" style="font-size:12px;color:var(--muted);"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">Input FASTAR per Unit</span>
+      <span style="font-size:12px;font-weight:700;color:var(--primary)" id="fastarTotalLabel">Rp 0,00</span>
+    </div>
+    <div class="fastar-grid" id="fastarUnitGrid"></div>
+  </div>
+
+  <div class="panel">
+    <div class="panel-header">
+      <span class="panel-title">Input Ekspansi KYD Baru per Unit</span>
+      <span style="font-size:12px;font-weight:700;color:var(--primary)" id="expTotalLabel">Rp 0,00</span>
+    </div>
+    <div class="fastar-grid" id="expUnitGrid"></div>
+  </div>
+
+  <div class="panel">
+    <div class="filters">
+      <div class="filter-group">
+        <input type="text" id="searchInput" placeholder="Cari nama / skim..." oninput="renderTable()">
+        <select id="kolFilter" onchange="renderTable()">
+          <option value="ALL" selected>Semua KOL Aktif (KOL 2 - 5)</option>
+          <option value="1">Lancar / KOL 1 (Hasil Lancar / Upgrade)</option>
+          <option value="2">KOL 2 (DPK)</option>
+          <option value="3">KOL 3</option>
+          <option value="4">KOL 4</option>
+          <option value="5">KOL 5</option>
+          <option value="LUNAS">Lunas / WO / Klaim Selesai</option>
+          <option value="SIM">Semua Debitur Disimulasikan</option>
+        </select>
+        <select id="skimFilter" onchange="renderTable()"></select>
+        <select id="jtFilter" onchange="renderTable()">
+          <option value="ALL" selected>Semua Jatuh Tempo</option>
+          <option value="OVERDUE">Sudah Jatuh Tempo</option>
+          <option value="THIS_MONTH">Jatuh Tempo Bulan Ini</option>
+          <option value="HAS_JT">Ada Tanggal Jatuh Tempo</option>
+          <option value="NO_JT">Belum Ada Jatuh Tempo</option>
+        </select>
+        <select id="sortFilter" onchange="renderTable()">
+          <option value="DESC" selected>Baki Debet Terbesar</option>
+          <option value="ASC">Baki Debet Terkecil</option>
+          <option value="DPD_DESC">Tunggakan Hari Terlama</option>
+          <option value="DPD_ASC">Tunggakan Hari Tercepat</option>
+          <option value="NAME">Nama (A - Z)</option>
+        </select>
+      </div>
+      <div style="font-size:12px;color:var(--muted)" id="tableCount">Menampilkan 0 debitur</div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>No</th><th>Unit</th><th>Nama Debitur</th><th>Skim Kredit</th><th>KOL Terkini</th><th class="num">Tunggakan (Hari)</th>
+            <th>Jatuh Tempo</th><th class="num">Baki Debet Awal</th><th>Skenario</th><th>Keterangan</th>
+            <th class="num">Nominal Angsuran/Lunas</th><th class="num">Sisa NPL Simulasi</th>
+          </tr>
+        </thead>
+        <tbody id="debtorTbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Reset -->
+<div class="modal" id="resetModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Konfirmasi Reset Simulasi</h3>
+      <button class="btn" onclick="closeResetModal()">Tutup</button>
+    </div>
+    <p style="font-size:12px;color:var(--muted);margin-bottom:8px;">Masukkan password untuk mereset seluruh simulasi ke kondisi awal:</p>
+    <input type="password" id="resetPwdInput" placeholder="Password..." style="width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:6px;margin-bottom:6px;" onkeydown="if(event.key==='Enter')confirmReset()">
+    <div id="resetPwdErr" style="font-size:11.5px;color:var(--danger);margin-bottom:10px;"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button class="btn" onclick="closeResetModal()">Batal</button>
+      <button class="btn btn-danger" onclick="confirmReset()">Reset Sekarang</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Cloud -->
+<div class="modal" id="cloudModal">
+  <div class="modal-box">
+    <div class="modal-head">
+      <h3>Sinkronisasi Cloud</h3>
+      <button class="btn" onclick="closeCloudModal()">Tutup</button>
+    </div>
+    <div style="margin-bottom:8px;">
+      <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:4px;">Firebase Realtime Database URL</label>
+      <input type="text" id="firebaseUrlInput" style="width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:6px;">
+    </div>
+    <div style="margin-bottom:10px;">
+      <label style="display:block;font-size:11.5px;font-weight:700;margin-bottom:4px;">Room / Ruang Kerja</label>
+      <input type="text" id="firebaseRoomInput" style="width:100%;padding:6px 8px;border:1px solid var(--border);border-radius:6px;">
+    </div>
+    <div id="cloudModalStatus" style="font-size:11.5px;color:var(--muted);margin-bottom:10px;"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button class="btn" onclick="manualPullFromCloud()">Ambil Data Cloud</button>
+      <button class="btn btn-primary" onclick="saveCloudConfig()">Simpan &amp; Hubungkan</button>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Master Data -->
+<div class="modal" id="masterDataModal">
+  <div class="modal-box" id="masterDataModalBox">
+    <div class="modal-head">
+      <h3>Kelola Master Data Nominatif</h3>
+      <span class="pill pill-neutral" id="mdMetaBadge"></span>
+    </div>
+    <div id="mdAuthStep">
+      <p style="font-size:12px;color:var(--muted);margin-bottom:8px;">Masukkan password admin untuk mengubah data nominatif atau KYD awal:</p>
+      <input type="password" id="mdPwdInput" placeholder="Password..." style="width:100%;padding:7px 9px;border:1px solid var(--border);border-radius:6px;margin-bottom:6px;" onkeydown="if(event.key==='Enter')verifyMasterDataPwd()">
+      <div id="mdPwdErr" style="font-size:11.5px;color:var(--danger);margin-bottom:10px;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;">
+        <button class="btn" onclick="closeMasterDataModal()">Batal</button>
+        <button class="btn btn-primary" onclick="verifyMasterDataPwd()">Lanjutkan</button>
+      </div>
+    </div>
+    <div id="mdEditorStep" style="display:none;">
+      <div class="md-tabs">
+        <button class="btn active" id="mdTabBtnPaste" onclick="switchMdTab('PASTE')">Upload / Paste Nominatif</button>
+        <button class="btn" id="mdTabBtnKyd" onclick="switchMdTab('KYD')">KYD Awal Unit</button>
+        <button class="btn" id="mdTabBtnBackup" onclick="switchMdTab('BACKUP')">Backup / Reset</button>
+      </div>
+      <div id="mdPanelPaste">
+        <div class="md-help">
+          <strong>Format kolom:</strong> <code>UNIT | NAMA DEBITUR | SKIM KREDIT | KOL (2-5) | TUNGGAKAN HARI | BAKI DEBET | JATUH TEMPO</code> (atau 4/5 kolom: Unit, Nama, KOL, Baki Debet). Unit valid: <strong>CABANG</strong>, <strong>NGADIROJO</strong>, <strong>PUNUNG</strong>, <strong>ARJOSARI</strong>. Mendukung file <strong>.xlsx, .xls, .csv, .txt</strong> atau paste langsung dari Excel.
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px;">
+          <input type="file" id="mdFileInput" accept=".csv,.txt,.xlsx,.xls" onchange="handleMdFileUpload(this)">
+          <button class="btn" onclick="loadCurrentToPasteBox()">Muat Data Saat Ini</button>
+          <select id="mdImportMode" style="padding:5px 8px;border:1px solid var(--border);border-radius:6px;">
+            <option value="REPLACE_ALL">Ganti Semua Unit</option>
+            <option value="REPLACE_UNITS">Ganti Unit yang Ada di Input Saja</option>
+          </select>
+        </div>
+        <textarea class="md-textarea" id="mdPasteInput" placeholder="CABANG&#9;BUDI SANTOSO&#9;KUR&#9;2&#9;65&#9;150000000&#9;30/12/2026" oninput="previewMasterPaste()"></textarea>
+        <div class="md-preview" id="mdPreviewBox">Pratinjau hasil pembacaan akan muncul di sini...</div>
+      </div>
+      <div id="mdPanelKyd" style="display:none;">
+        <div class="md-kyd-grid" id="mdKydGrid"></div>
+      </div>
+      <div id="mdPanelBackup" style="display:none;">
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn" onclick="exportMasterDataCSV()">Download Master CSV</button>
+          <button class="btn btn-danger" onclick="restoreDefaultMasterData()">Kembalikan Data Bawaan</button>
+        </div>
+      </div>
+      <div id="mdActionStatus" style="font-size:12px;margin-top:8px;font-weight:600;"></div>
+      <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:12px;">
+        <button class="btn" onclick="closeMasterDataModal()">Tutup</button>
+        <button class="btn btn-primary" onclick="applyMasterDataChanges()">Terapkan Perubahan</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const DEFAULT_RAW_DATA = {"CABANG":{"kyd":684360419821.84,"debtors":[["NUZULLA AZZA RAMADHANI W",2,84058897.26,58,"KUR"],["ERLIYAN OKY FENANDA",2,47921861.17,59,"KUR"],["FRICY DHERY ADHYTAMA",2,264408282.2,59,"KUR"],["HARI RAGIL SUPRIYONO",2,31531345.99,60,"KUR"],["ALI ARIFIN",2,66793890.75,63,"MULTIGUNA"],["TRI ESTI YOEWONO DRS",2,111545920.1,63,"MULTIGUNA"],["SUWONDO",2,102492380.9,63,"MULTIGUNA"],["SRI WAHYUNI",2,233470661.2,63,"MULTIGUNA"],["BOYADI",2,64001681.14,63,"MULTIGUNA"],["WARITO",2,146216556.5,63,"MULTIGUNA"],["ALEX HARIYOSO",2,194677116.9,63,"MULTIGUNA"],["SLAMET RIYADI",2,112768854.4,63,"MULTIGUNA"],["SUPINAH",2,293292989.4,63,"MULTIGUNA"],["SLAMET MULYONO",2,97316440.11,63,"MULTIGUNA"],["SUKATNI",2,40035737.92,63,"MULTIGUNA"],["MAHMUDI A.MD",2,144251377.3,63,"MULTIGUNA"],["ENDANG SAYEKTININGSIH",2,211856629.4,63,"MULTIGUNA"],["SYAMSIAH",2,248574645.1,63,"MULTIGUNA"],["WIDJIATIN",2,109242440.5,63,"MULTIGUNA"],["M NURDIN TOHA",2,21423578.6,63,"MULTIGUNA"],["TRIYONO",2,117401156.4,63,"MULTIGUNA"],["ALIEF NURSONOJATI ASMARA",2,206827672.1,63,"MULTIGUNA"],["NUR HALIM",2,191557864.6,63,"MULTIGUNA"],["SRI WINARNI",2,4333976.12,63,"MULTIGUNA"],["JOKO PURNOMO",2,244153841.6,63,"MULTIGUNA"],["FIRDAUS YUSUF",2,145016477.8,63,"MULTIGUNA"],["SUTOYO SPD",2,286806603.3,63,"MULTIGUNA"],["MISTI SPD",2,237753925.6,63,"MULTIGUNA"],["BUDI SANTOSA",2,236501935.0,63,"MULTIGUNA"],["KUSTONO",2,180341206.3,63,"MULTIGUNA"],["WIDJIATIN",2,3580430.1,63,"MULTIGUNA"],["HANDAYA AJI",2,571883957.0,63,"MULTIGUNA"],["TRIYONO",2,46444700.09,63,"MULTIGUNA"],["SRI WAHYUNI",2,6598490.4,63,"MULTIGUNA"],["SANTOSO",2,64034520.5,63,"MULTIGUNA"],["DEWI ROHANA",2,120883197.8,63,"MULTIGUNA"],["SUYITNO",2,18151727.56,63,"MULTIGUNA"],["RINUNG GALIH PAMBUKO",2,19795472.2,63,"MULTIGUNA"],["ARI WIDIYANINGSIH",2,62156797.69,63,"MULTIGUNA"],["NUR HALIM",2,80933557.11,63,"MULTIGUNA"],["JOKO PURNOMO",2,38769500.17,63,"MULTIGUNA"],["ANDRIYANTO",2,95903204.04,63,"MULTIGUNA"],["SRI RUSMIYATI",2,68764217.57,63,"MULTIGUNA"],["DWI ANDJAR PURWITO",2,237418125.3,63,"MULTIGUNA"],["SUYONO",2,62305144.66,63,"MULTIGUNA"],["HADI SUWARNO",2,292434921.8,63,"MULTIGUNA"],["BAWUK MUSDALIFAH",2,37662573.28,63,"MULTIGUNA"],["HENY SUSANTO",2,31992275.48,63,"MULTIGUNA"],["SUPINAH",2,43712575.18,63,"MULTIGUNA"],["WURIYANTO",2,95481105.2,63,"MULTIGUNA"],["PURBO SUKAMTO",2,125490021.5,63,"MULTIGUNA"],["HANDAYA AJI",2,71667869.4,63,"MULTIGUNA"],["BAMBANG SUKAMTO",2,242539222.9,63,"MULTIGUNA"],["SRI SUPENI",2,209231844.6,63,"MULTIGUNA"],["BUDI SANTOSA",2,49750780.58,63,"MULTIGUNA"],["SURYO AJI SETYAWAN",2,13726174.52,63,"MULTIGUNA"],["JUPITO",2,183464260.8,63,"MULTIGUNA"],["SUTOYO SPD",2,56000000.0,63,"MULTIGUNA"],["ANISA YULIYANTI",2,123373054.9,63,"MULTIGUNA"],["ASIH SRI BUDYANTORO",2,316229717.6,63,"MULTIGUNA"],["SRI WINARNI",2,193975486.2,63,"MULTIGUNA"],["TATIK SUTANTI",2,7764448.85,63,"MULTIGUNA"],["ERNITA SARI GUNAWAN",2,128141955.1,66,"KUR"],["SAMSURI",2,26738771.94,67,"KUR"],["GUNUNG LIMO PERKASA PT",2,1800000000.0,67,"JATIM RITEL RC"],["IDA ROYANI",2,10559170.04,69,"KUR"],["REZA ADI PRADANA",2,42876819.88,69,"KREDIT JATIM MIKRO"],["HEBAT HARI PRIAMBODO",2,68630862.23,69,"KREDIT JATIM MIKRO"],["GISKA DENIS INDRIANA",2,163640947.3,69,"KPR UMUM"],["TUKIRAH",2,16483983.68,69,"KUR"],["ALEANIKA LATIFA",2,49457753.92,69,"KUR"],["JEZZIE AGUSTIEN",2,64204561.9,69,"MULTIGUNA"],["ANDUNG WISNU WIRATSANGKA",2,82412092.47,69,"MULTIGUNA"],["ARY HENDRIANA",2,77765003.13,69,"KREDIT JATIM MIKRO"],["TUMADI",2,51960805.24,70,"KUR"],["ADILIA AZHARAH",2,24730953.77,71,"KUR"],["DEDY YUDIANTORO",2,558611152.9,72,"KPR UMUM"],["DODI NUGROHO",2,85557168.76,72,"KUR"],["JUMELAN",2,30038527.96,72,"KREDIT JATIM MIKRO"],["RISKA NUR ANGGRAINI",2,176867155.4,72,"KREDIT JATIM MIKRO"],["GUNUNG LIMO PERKASA PT",2,668404540.8,73,"JATIM RITEL"],["HARIYANTO",2,7697721.86,73,"KUR"],["MUHIN WANNUN",2,51753716.66,74,"KREDIT JATIM MIKRO"],["SRIYATI",2,53381962.5,74,"KREDIT JATIM MIKRO"],["SURATO",2,83960056.91,74,"KUR"],["RATIH PRASETYANINGRUM",2,69377711.78,74,"KUR"],["OVIANA WULANDARI",2,304024353.7,74,"KREDIT JATIM MIKRO"],["TULASNO",2,111151754.9,74,"KREDIT JATIM MIKRO"],["SUCI DWI ANGGRAINI",2,109019439.0,75,"KUR"],["NIZARUL HUDA",2,38721455.93,75,"KREDIT JATIM MIKRO"],["RENDY PUJI HARIYANTO",2,2242236.22,75,"KUR"],["SARYONO",2,171242246.1,76,"KPR UMUM"],["LIA LARASATI",2,70044185.26,76,"KREDIT JATIM MIKRO"],["NUVRI ZAQI MAULANA",2,38710566.68,76,"KUR"],["RIDWAN FATCHUL ROSIDIN",2,149022016.5,77,"KREDIT JATIM MIKRO"],["AUFA HIDAYAT",2,29121275.49,79,"KUR"],["NUR ISNAINI RUFAIDA",2,198347647.1,79,"KUR"],["EDY NURSAPTO",2,25968149.7,80,"JATIM RITEL"],["SUMARYANI",2,11968333.46,80,"KUR"],["EISTIQOMAH",2,78399406.56,80,"KUR"],["KISWANTI",2,71550977.67,80,"KUR"],["ANANDA FARIZ OKTAVIAN",2,13492508.19,80,"KUR"],["RISALDI AHMAD FAHREZI",2,349255250.4,81,"KUR"],["YUNI LASMONO",2,65727663.72,81,"KUR"],["KATMIATUN",2,133149693.9,82,"KUR"],["SUPRIYANI",2,239412732.5,82,"RESTRUKTURISASI"],["NOVA TRILINDA",2,143784214.2,83,"KREDIT JATIM MIKRO"],["MUHAMMAD MUHSINUN",2,41035262.32,84,"KUR"],["WIWIDHA ARIEF",2,36834056.4,85,"KREDIT JATIM MIKRO"],["SUYATNO",2,72873033.54,86,"KREDIT JATIM MIKRO"],["SUWANDI",2,40188562.32,87,"KUR"],["GANDA",2,175652073.5,87,"KREDIT JATIM MIKRO"],["DANURI",2,78905674.1,88,"KUR"],["WIRID WINDRIADI",2,225503730.5,88,"KREDIT JATIM MIKRO"],["UIK DAMAYANTI",2,70080828.81,88,"KREDIT JATIM MIKRO"],["JEFRI ANDRIAN",2,122483410.0,89,"KREDIT JATIM MIKRO"],["TONI SISWANTO",2,9461366.44,90,"KUR"],["ALI PURNOMO",2,40881962.32,90,"KUR"],["MISNANTO",2,20517631.16,91,"KUR"],["SARJONO",2,83622762.79,91,"RESTRUK JATIM RITEL COVID"],["SALMA RINA KARINA",3,202931341.4,92,"KPR UMUM"],["RATNA ZULQOIDAH",3,23537887.95,93,"KUR"],["DANI SETIAWAN",3,27521011.12,93,"MULTIGUNA"],["HENDRI SULISTIJANTO",3,227346708.2,93,"MULTIGUNA"],["AGUS RIDUWAN",3,10866553.95,99,"KUR"],["WENING ANJARWATI",3,34793343.26,100,"KUR"],["JUMIATIN",3,100929731.0,100,"KUR"],["DELLA RIZKI PRAMEISA",3,538851988.9,108,"KPR UMUM"],["BAYU PRIAGUNG HAMENGKU W",3,150628637.1,113,"KREDIT JATIM MIKRO"],["KESI MAYASARI",3,270799647.4,120,"KUR"],["HENY SUSANTO",4,169980038.5,124,"MULTIGUNA"],["ARIF HIDAYAT",4,47818896.82,129,"KUR"],["ARAFIK",4,165794864.5,130,"KUR"],["RUSMIYATI",4,62785884.0,131,"KUR"],["WISNU DWI ANGGARA",4,162493565.0,136,"KREDIT JATIM MIKRO"],["STYARICATUR PAMUNGKAS",4,169476542.1,136,"KREDIT JATIM MIKRO"],["NOOR JATI PRASETYO",4,129258661.2,136,"KUR"],["SUYATIN",4,264300732.5,137,"KREDIT JATIM MIKRO"],["UMAR KUSNAINI",4,37077878.86,139,"KUR"],["ANNISA AULIA",4,46667023.9,141,"KUR"],["TRI ASTUTI",4,56078392.88,141,"KUR"],["FADHO SYIHAB PUTRA PUREKA",4,157945666.6,146,"DAGULIR EXECUTING"],["SRI HARNUNIK",4,43567505.05,154,"KUR"],["SUMARDI",4,182192553.7,155,"MULTIGUNA"],["EDI KUNCORO",4,108057311.6,155,"MULTIGUNA"],["SAPTONING RAHAYU",4,24063118.2,155,"MULTIGUNA"],["NURACHIM",4,13348676.24,155,"MULTIGUNA"],["SAPUT GITA PRADANA",4,306056508.2,159,"KREDIT JATIM MIKRO"],["PURWANTO",4,148488737.2,159,"KKBP"],["SLANDRI SUGIHARTO",4,549027400.5,161,"KPR UMUM"],["SASKIA WULANDARI",5,135049503.2,194,"KUR"],["EVAN HERY SANTOSO",5,117960115.9,196,"KREDIT JATIM MIKRO"],["JAIDI",5,4005585.74,196,"KUR"],["WIWIN RUSTYANINGSIH",5,253447584.2,215,"JATIM RITEL"],["AJI ADYANTAMA",5,6405143.87,216,"MULTIGUNA"],["RENDI FAJAR TRI FUAD",5,23583696.54,220,"KREDIT JATIM MIKRO"],["DITTA TUTYAS MARDIKA",5,124967542.9,243,"KREDIT JATIM MIKRO"],["KHARIS SAFRUDIN",5,18729275.12,243,"KREDIT JATIM MIKRO"],["PAULUS SISWANTO",5,762385086.4,254,"JATIM RITEL RC"],["IIS YUANITA",5,209148779.2,254,"KUR"],["BUMDES SASANA ABADI",5,17296365.68,259,"JATIM MIKRO BUMDES"],["ZULFIKAR MAULANA",5,6144928.0,277,"MULTIGUNA"],["MAHMUD DAINURI",5,59322557.36,280,"KREDIT JATIM MIKRO"],["RULI TRI EFENDI",5,114611515.6,287,"KREDIT JATIM MIKRO"],["SUPRIYANTO",5,318558580.8,294,"KREDIT JATIM MIKRO"],["SUDARGO",5,1000000000.0,310,"JATIM RITEL RC"],["SUDARGO",5,1009186174.0,313,"JATIM RITEL"],["MUJIONO",5,155637250.2,316,"JATIM RITEL"],["SUGIYATNO",5,83441171.2,317,"KREDIT JATIM MIKRO"],["SUHARTO",5,241553095.5,319,"KREDIT JATIM MIKRO"],["LADIANTO",5,417030292.9,323,"RESTRUKTURISASI"],["IMAM SURURI",5,111811675.0,325,"KREDIT JATIM MIKRO"],["KHAYUL QOYYIMAH",5,36889592.36,328,"KUR"],["ROBBY SAPUTRA",5,119431653.6,349,"KREDIT JATIM MIKRO"],["WAHIDIN",5,252523972.9,357,"KREDIT JATIM MIKRO"],["MARYETI",5,442167888.6,361,"RESTRUKTURISASI"],["RONI SUGIANTORO",5,255549703.7,365,"KREDIT JATIM MIKRO"],["JULIANTO DWI HATMOJO",5,436167888.6,384,"RESTRUKTURISASI"],["MUHAMMAD FAHRUL ROZI",5,59403086.0,387,"KUR"],["ALFIN RASID",5,157697708.4,402,"RESTRUK KREDIT JATIM MIKRO COVID"],["ACHMAD YUSUF MAULANA",5,237873956.4,409,"KREDIT JATIM MIKRO"],["BAYU ADI PRATAMA",5,194502286.5,433,"KREDIT JATIM MIKRO"],["SURIPTI",5,248171915.2,434,"INVEST UMUM"],["PAULUS SISWANTO",5,1093562281.0,436,"JATIM RITEL"],["NANING SETYA WIGATI",5,332577892.6,446,"INVEST UMUM"],["PIPIT ERDIANA",5,63829950.9,479,"KREDIT JATIM MIKRO"],["DODIK PRAHCOYO",5,311151508.2,500,"KREDIT JATIM MIKRO"],["ARI WIBOWO",5,1547248791.0,519,"JATIM RITEL"],["TONI ANJAR",5,248769475.3,557,"KREDIT JATIM MIKRO"],["SYAMSUDDIN",5,176420968.3,559,"KPR UMUM"],["TONI ANJAR",5,201019883.4,566,"KREDIT JATIM MIKRO"],["SUTARNO",5,113469495.1,574,"RESTRUK JATIM RITEL COVID"],["PRIBADI",5,86796884.72,575,"INVEST UMUM"],["DEVNA DEVINA",5,303844033.4,575,"KREDIT JATIM MIKRO"],["ANWAR SANUSI",5,416015822.5,575,"KREDIT JATIM MIKRO"],["ALIN SRI KAMIATI",5,1472653716.0,609,"JATIM RITEL"],["FIRAS ASADULLOH",5,55250553.46,620,"JATIM RITEL"],["RIO AHMAD JUNAEDI",5,132963472.2,627,"KPR UMUM"],["ANWAR SAYUDI",5,1706575656.0,636,"JATIM RITEL"],["DIAN PANGAYUANTI",5,491168493.1,647,"KKBP"],["MEI ARYA WICAKSANA",5,155078062.3,677,"KREDIT JATIM MIKRO"],["BAYU ARIYAWAN",5,132916275.9,677,"KREDIT JATIM MIKRO"],["SRI WAHYUNI",5,37045370.24,708,"KREDIT JATIM MIKRO"],["ROSSY ERAWATY SURYANTO",5,117375642.2,711,"KUR"],["NILA PURNAMASARI",5,396441776.7,715,"JATIM RITEL"],["YUNI WIYANTO",5,16643455.15,745,"KREDIT JATIM MIKRO"],["AGENG HAWONO YUDHO",5,375399008.8,755,"KPR UMUM"],["DHIYAN SETIYAWAN",5,598824782.2,769,"INVEST UMUM"],["NANIK IRAWATI",5,89666807.36,769,"JATIM RITEL"],["LINSA LUKITO",5,703567300.4,769,"JATIM RITEL"],["ARI GUNAWAN",5,448345929.1,780,"INVEST UMUM"],["AGUS WIBISONO",5,193972645.0,786,"INVEST UMUM"],["SUGENG SUSILO",5,587683828.7,808,"JATIM RITEL"],["MEI ARYA WICAKSANA",5,287296821.8,816,"JATIM RITEL"],["HERI CAHYONO PUTRO",5,72448019.21,825,"KPR UMUM"],["AMINUDIN",5,45657750.4,830,"KREDIT JATIM MIKRO"],["ENDRO HARI SUDIBYO",5,54450774.3,854,"KPR UMUM"],["TOMI DARMA PRASETYA",5,10503663.7,862,"INVEST UMUM"],["AHMAD FATONI",5,1367805578.0,881,"JATIM RITEL"],["SITI RAHAYU",5,873564420.9,924,"MODAL KERJA UMUM"],["SUWARSI",5,202713079.5,981,"KREDIT JATIM MIKRO"],["YUNITA SRI REJEKI",5,166377113.6,1074,"KREDIT JATIM MIKRO"],["DASUKI SYAHRI",5,259112651.2,1088,"INVEST UMUM"],["EDI PURNOMO",5,1525307.1,1141,"KREDIT JATIM MIKRO"],["SOMADI",5,44498879.92,1159,"MULTIGUNA"],["AGUS ARY WICAKSONO",5,627358944.1,1207,"INVEST UMUM"],["SUKATMI",5,204640577.0,1227,"JATIM RITEL"],["DEWI",5,224851308.0,1348,"INVEST UMUM"],["HERLINA INTAN SARI",5,1170400063.0,1416,"RESTRUK MODAL KERJA UMUM COVID"],["ISTINI",5,181471538.6,1432,"MULTIGUNA"],["DWI YULIASTUTI",5,188734819.9,1442,"KPR UMUM"],["TOIB",5,70155452.62,1474,"RESTRUK KREDIT JATIM MIKRO COVID"],["FERRY ZISWANTI",5,93544164.18,1568,"INVEST UMUM"],["SRI WURYANDARI S.SOS",5,131059529.7,1585,"MULTIGUNA"],["BAGUS NURCAHYADI SAPUTRO",5,1921960446.0,1698,"INVEST UMUM"],["YANUAR INDRIAWAN FATHONI",5,149412825.3,1711,"RESTRUK KPR UMUM COVID"],["BUDI SETIAWAN",5,294122996.7,1865,"INVEST UMUM"],["TRI HARIYANTO",5,383762771.9,2029,"KPR UMUM"],["MARSUDIYANTO",5,108778853.9,2223,"MULTIGUNA"],["AGNES SURYANING",5,439519702.7,2456,"KPR UMUM"]]},"NGADIROJO":{"kyd":190772295389.9,"debtors":[["NUR ROHMAT",2,93417952.85,61,"KREDIT JATIM MIKRO"],["FAJAR SODIK",2,242228963.5,63,"MULTIGUNA"],["PRIYONO",2,162442416.7,63,"MULTIGUNA"],["WAHYUDI",2,194651321.5,63,"MULTIGUNA"],["HERU SETYANTO",2,209771801.4,63,"MULTIGUNA"],["LILIS IDA KRISTINAWATI",2,87395651.01,66,"KUR"],["BIBIT SETIONO",2,47714330.69,66,"RESTRUK JATIM RITEL COVID"],["EKO WARDANI",2,1100000000.0,67,"JATIM RITEL RC"],["KLUMPUK",2,57763407.76,69,"KUR"],["BENI",2,11231241.38,69,"MULTIGUNA"],["HANDOKO",2,31071138.94,69,"KREDIT JATIM MIKRO"],["EKA SAFITRI",2,33229069.08,69,"KREDIT JATIM MIKRO"],["DAVID LEBDO PRIYATAMA",2,178368035.8,69,"KUR"],["BAYU AJI SURYA PUTRA",2,156791845.4,73,"KREDIT JATIM MIKRO"],["ANDIANTO",2,465295488.7,74,"KPR UMUM"],["EDDY SUMARSONO",2,68640610.42,74,"KUR"],["SUMIATI",2,34320305.36,74,"KUR"],["SUPRIANTO",2,59239789.87,74,"KREDIT JATIM MIKRO"],["SAHONO",2,27416820.98,74,"KREDIT JATIM MIKRO"],["KARLINA",2,27620964.3,74,"KREDIT JATIM MIKRO"],["AGUS LUGITO",2,12172192.85,74,"KUR"],["SUGIARTO",2,161817866.6,74,"RESTRUKTURISASI"],["ARIF RUDI HERMAWAN",2,29728811.14,76,"RESTRUKTURISASI"],["CATUR PRIHANDOYO",2,457889145.4,77,"RESTRUKTURISASI"],["SETIAWAN",2,90276478.34,78,"KREDIT JATIM MIKRO"],["YUNIARTI",2,8836760.68,79,"KUR"],["MAISAROH",2,11152275.9,83,"KREDIT JATIM MIKRO"],["SRI WAHYUNI",2,32970809.99,85,"KUR"],["FARISMAN",2,25817138.99,85,"KREDIT JATIM MIKRO"],["PARTI",2,138306702.4,87,"KREDIT JATIM MIKRO"],["MILENIA TRI RISTA ARYUNI",2,30925270.05,88,"KREDIT JATIM MIKRO"],["SUYANTO",2,36511698.67,1072,"RESTRUKTURISASI"],["DWE INA SUSIANTO",3,257735650.0,93,"MULTIGUNA"],["VITA PRATIWI",3,116737352.6,100,"KUR"],["SUMINTO",3,142579268.1,100,"KUR"],["SARTONO",3,30489660.76,109,"KREDIT JATIM MIKRO"],["JEMIKAN",3,249918801.0,112,"RESTRUKTURISASI"],["TRIYONO",3,11931963.26,113,"KREDIT JATIM MIKRO"],["EKO SUSANTO",3,40965518.19,120,"KUR"],["DIDIK SUDARNO",3,114052100.3,1133,"RESTRUKTURISASI"],["INDRA CAHYONO",4,2450000000.0,129,"JATIM RITEL RC"],["SUYANTI",4,29598446.78,131,"KUR"],["MARGONO",4,43578165.36,131,"KUR"],["HARIYADI",4,5364219.07,143,"KUR"],["YATNO",4,143647541.3,153,"KREDIT JATIM MIKRO"],["AGUNG NUGROHO",4,63160462.9,159,"RESTRUK JATIM RITEL COVID"],["SUHARDIYANTO",4,213197009.7,163,"KREDIT JATIM MIKRO"],["YERIS SUPONO",4,73961007.82,165,"KREDIT JATIM MIKRO"],["RONI SAPUTRA",4,107416360.9,166,"KREDIT JATIM MIKRO"],["SUKARJI",4,24445298.5,176,"JATIM RITEL"],["DWE INA SUSIANTO",5,69636428.18,185,"MULTIGUNA"],["NURUL UMAMI",5,942000000.0,192,"RESTRUKTURISASI"],["ARIYANTO",5,161552578.6,193,"KREDIT JATIM MIKRO"],["NURHAYATI",5,255247471.2,197,"KREDIT JATIM MIKRO"],["EDY HERMAWAN",5,51030187.39,197,"KREDIT JATIM MIKRO"],["SUPRIYANTO",5,13959014.65,212,"KREDIT JATIM MIKRO"],["HARMIYATI",5,1089202366.0,221,"RESTRUKTURISASI"],["RIBUT BUDI SANTOSO",5,40802607.0,237,"KUR"],["MUSRIFAH",5,221300019.2,240,"KREDIT JATIM MIKRO"],["SITI RODIYAH",5,53270837.52,246,"KREDIT JATIM MIKRO"],["HUDI PRASAJA",5,127933214.0,277,"MULTIGUNA"],["HERI SISWANTO",5,165656341.9,277,"MULTIGUNA"],["SOIMIN",5,121772487.7,277,"MULTIGUNA"],["NANANG KOSIM",5,34641620.2,281,"KRD PEGAWAI"],["SUPARDI",5,361638015.3,292,"RESTRUKTURISASI"],["SOIMIN",5,42243255.12,305,"MULTIGUNA"],["SUTRISNO",5,466247912.9,327,"RESTRUKTURISASI"],["RAHADIAN ACHMAD RIZKY",5,446001363.4,332,"KPR UMUM"],["SUBANJAR",5,231526924.0,336,"MULTIGUNA"],["INDARTO",5,547622831.1,371,"JATIM RITEL"],["SUPRIYANTO",5,67226113.28,373,"MULTIGUNA"],["RIZKY CHANDRA PRAYITNO",5,205830370.4,377,"KREDIT JATIM MIKRO"],["RENDI TRI YUONO",5,30894015.3,378,"KPR UMUM"],["SUGENG DARYONO",5,4343913.52,404,"MULTIGUNA"],["SUWANTO",5,45384730.12,432,"RESTRUK JATIM RITEL COVID"],["RUDI",5,701127558.5,434,"JATIM RITEL"],["DWI SUCI MELINA",5,290309004.7,458,"MULTIGUNA"],["AGUS SUPIYANTO",5,30963051.26,462,"RESTRUK JATIM RITEL COVID"],["SURYANTO",5,1300000000.0,463,"JATIM RITEL RC"],["INDARTO",5,1500000000.0,463,"JATIM RITEL RC"],["TAUFIK UROHMAN",5,742500000.0,469,"RESTRUKTURISASI"],["SARNEN",5,13529083.97,473,"JATIM RITEL"],["PAPU TRIYONO DEVA",5,70695050.21,526,"MULTIGUNA"],["DIDIK ROBET",5,917417662.1,557,"JATIM RITEL"],["DWI WIJAYANTI",5,1390677996.0,646,"JATIM RITEL"],["TRI SUSILO",5,586939914.4,651,"KREDIT KENDARAAN BERMOTOR"],["MARTINI",5,131143627.6,707,"RESTRUK JATIM RITEL COVID"],["GURUH HENDRA SULISTIYAWAN",5,126571800.0,828,"INVEST UMUM"],["ARIAWAN HADI NUGROHO",5,102599833.5,829,"JATIM RITEL"],["CARLES AJI PRATAMA",5,132557233.1,1050,"KPR UMUM"],["ANDRE JUANDA",5,217083944.2,1165,"JATIM RITEL"],["RATNO EKO PRASETYO",5,134750464.2,1179,"KPR UMUM"],["ISMADI",5,89763663.17,1233,"KPR UMUM"],["SLAMET WIDODO",5,42953367.26,1292,"JATIM RITEL"],["MARSULI",5,186961109.1,1443,"JATIM RITEL"],["SUTARMI",5,4126334.23,2440,"JATIM RITEL"]]},"PUNUNG":{"kyd":242722835862.74,"debtors":[["SUPATMI",2,117539163.6,59,"RESTRUKTURISASI"],["SUTRISNO",2,67002696.86,60,"KREDIT JATIM MIKRO"],["SUSANTO",2,30553144.78,61,"KUR"],["BONAWAN",2,52069081.85,62,"KUR"],["SUTARTI",2,92450757.2,63,"MULTIGUNA"],["SUPARTIN",2,21839190.42,63,"MULTIGUNA"],["SENO SETYAWAN SPD",2,153972095.2,63,"MULTIGUNA"],["SITI PRIHATIN",2,257241900.8,63,"MULTIGUNA"],["SENO SETYAWAN SPD",2,11658711.18,63,"MULTIGUNA"],["SUKATMI",2,15107512.46,63,"MULTIGUNA"],["JUMINO",2,222561858.0,63,"RESTRUKTURISASI"],["PAMUNGKAS TRI SUCAHYO",2,1627016545.0,65,"JATIM RITEL"],["ISTIYANI",2,27740298.1,68,"KREDIT JATIM MIKRO"],["SUMARNI",2,27442475.81,68,"KREDIT JATIM MIKRO"],["ARIF DEDY SETYAWAN",2,33501348.46,69,"KREDIT JATIM MIKRO"],["BAMBANG SUTRISNO",2,26928818.39,69,"KUR"],["PANDA SUPRIANTO",2,48404607.1,69,"KREDIT JATIM MIKRO"],["SUCI PURWITA SARI",2,19338721.62,69,"KUR"],["MISKIYAH",2,118196493.9,69,"KUR"],["PARYONO",2,111750054.4,69,"KUR"],["HARIS SANDI",2,53884184.16,70,"KREDIT JATIM MIKRO"],["ANGGORO SAPUTRO",2,97153835.56,71,"KREDIT JATIM MIKRO"],["SUPINI",2,738902657.5,71,"RESTRUKTURISASI"],["HENDRIK SUSANTO",2,86671560.59,71,"RESTRUKTURISASI"],["ARI WIDIYANTO",2,149188693.9,71,"RESTRUKTURISASI"],["SUGITO",2,90758637.2,72,"KREDIT JATIM MIKRO"],["SURATMI",2,142724374.1,73,"KREDIT JATIM MIKRO"],["LUKMAN HAKIM",2,223904539.7,74,"KREDIT JATIM MIKRO"],["DONNA CINTYA BELLA",2,129392356.8,74,"KUR"],["MUHAJIS",2,573165323.3,74,"RESTRUKTURISASI"],["SUPARNI",2,183753282.7,75,"KUR"],["MUKANTUN",2,60861348.25,76,"KUR"],["OVALDO APRANATA RATMANA",2,63356539.7,78,"KUR"],["SASI LIDYA UTAMI SANTOSO",2,150442248.5,79,"KUR"],["TARIYO",2,218095412.8,81,"KUR"],["JONI SETIAWAN",2,171208649.0,83,"KUR"],["AKBAR ADI PRANATA",2,101285901.4,84,"KREDIT JATIM MIKRO"],["SUPRAPTI",2,16727674.67,84,"RESTRUK JATIM RITEL COVID"],["ANDRIANTO",2,108092005.7,86,"KREDIT JATIM MIKRO"],["MUHAMMAD RIFKY PRATAMA",2,37139667.95,87,"KUR"],["RENNI DIANTIKA",2,150565376.2,88,"KUR"],["DENI NURMA KRISTIANI",2,60180872.77,90,"RESTRUK JATIM RITEL COVID"],["AGUS SUSENO",3,1100000000.0,98,"JATIM RITEL RC"],["SUBANDI",3,56999357.86,100,"KREDIT JATIM MIKRO"],["TRI WAGIYATUN",3,192437312.5,101,"KUR"],["SRI MULYANI",3,56025137.31,105,"RESTRUKTURISASI"],["ALIF RAHMADANI",3,231303115.1,107,"KUR"],["SHELIANA INTAN FEBRIANTI",3,94223737.7,108,"KUR"],["SRI LESTARI",3,6162997.55,111,"RESTRUKTURISASI"],["JUMINGAN",3,135129678.0,849,"RESTRUKTURISASI"],["MOHAMMAD RIZKI EKA PUTRA P",4,100408439.2,127,"KUR"],["BAGUS BASKARA WIRAWAN",4,750000000.0,129,"JATIM RITEL RC"],["RINI WIJIYATI",4,74101169.05,136,"KREDIT JATIM MIKRO"],["WAHYU NUR AJI SANTOSO",4,59738261.1,136,"KUR"],["BASUKI",4,900000000.0,159,"JATIM RITEL RC"],["NANIK NUR HIDAYATI",4,99018082.59,170,"KREDIT JATIM MIKRO"],["RIES CAHYA NISWANTI",4,8189075.52,173,"KREDIT KENDARAAN BERMOTOR"],["EKO HARIYANTO",4,1070824.2,178,"KREDIT JATIM MIKRO"],["SUPRIYANTO",5,223675024.1,197,"KREDIT JATIM MIKRO"],["SUKARNI",5,339402296.5,198,"KPR UMUM"],["RUSWANTO",5,69711361.82,222,"MULTIGUNA"],["WIDIANTO",5,70636640.83,222,"MULTIGUNA"],["SARTI",5,121048127.1,223,"KREDIT JATIM MIKRO"],["CHANDRA WIBISONO",5,87318298.4,228,"KREDIT JATIM MIKRO"],["PAIDI",5,11385849.5,263,"RESTRUKTURISASI"],["MARYATI",5,76477422.3,281,"KREDIT JATIM MIKRO"],["WIDIANTO",5,29036177.88,283,"KREDIT JATIM MIKRO"],["RASYA DIVA KIRANA",5,2673995690.0,286,"JATIM RITEL"],["KARTI NINGSIH",5,116701372.3,289,"KREDIT JATIM MIKRO"],["SUYANTI",5,8202549.03,333,"RESTRUK JATIM RITEL COVID"],["SUNARTO",5,298832764.9,336,"MULTIGUNA"],["SITI PRIHATIN",5,38065700.91,336,"MULTIGUNA"],["SLAMET SRIYANTO",5,37871543.22,343,"MULTIGUNA"],["TRI UTAMI",5,161908025.0,348,"KREDIT JATIM MIKRO"],["VITRIYA PRIYANTI",5,724867048.8,348,"JATIM RITEL"],["BASUKI",5,73539961.6,373,"KREDIT JATIM MIKRO"],["SUGENG RIYADI",5,52674291.38,375,"KREDIT JATIM MIKRO"],["SLAMET",5,79621102.06,376,"KREDIT JATIM MIKRO"],["SUPRAPTI",5,34979237.11,389,"KREDIT JATIM MIKRO"],["SLAMET",5,27416820.98,397,"MULTIGUNA"],["RIYANTO PAMEKAS",5,260126575.0,407,"KREDIT JATIM MIKRO"],["EDO HERMAWAN",5,480445193.9,496,"RESTRUK INVESTASI UMUM COVID"],["SUWARNO",5,21820350.85,503,"KREDIT JATIM MIKRO"],["SUYITNO",5,69602739.28,535,"RESTRUKTURISASI"],["SARTIKA",5,285462194.3,536,"KREDIT JATIM MIKRO"],["MESIRAN",5,1160000000.0,536,"RESTRUKTURISASI"],["TUGINEM",5,284352363.7,537,"KREDIT JATIM MIKRO"],["WAHYU ARI WIDIYANTO",5,1548172095.0,567,"RESTRUKTURISASI"],["TUSILAH",5,319808840.7,576,"RESTRUKTURISASI"],["EKA SRI WAHYUNI",5,84558858.34,609,"KREDIT JATIM MIKRO"],["SUYANTO",5,151688241.7,610,"INVEST UMUM"],["SOLEH WIBOWO",5,58399685.39,611,"MULTIGUNA"],["SUGITO",5,64916026.32,618,"KREDIT JATIM MIKRO"],["SETYAJID",5,216642713.4,650,"RESTRUK JATIM RITEL COVID"],["SOLEH WIBOWO",5,280061592.3,670,"MULTIGUNA"],["SOLEH WIBOWO",5,106894448.1,670,"MULTIGUNA"],["ANDI SETIAWAN",5,126633288.0,742,"KREDIT JATIM MIKRO"],["EKA WAHYUNI",5,32283789.72,749,"JATIM RITEL"],["SUNARNO",5,576771354.3,863,"JATIM RITEL"],["SYAIFULLOH ABDUL RAHMAN A",5,39592497.62,922,"JATIM RITEL"],["HARIYANTO",5,584115099.2,1023,"JATIM RITEL"],["EDI WINANTO",5,150441959.0,1061,"JATIM RITEL"],["SANIYEM",5,230868093.4,1174,"JATIM RITEL"],["SUGENG WIYONO",5,197046538.0,1349,"JATIM RITEL"],["NUR ABADI",5,664453232.6,1397,"RESTRUK MODAL KERJA UMUM COVID"],["DONI SUSANTO",5,135389021.8,1464,"JATIM RITEL"],["MURSITIN",5,69305280.15,1530,"MULTIGUNA"],["MURSITIN",5,196296745.0,1541,"INVEST UMUM"],["SRI HARTINI",5,176082936.0,1680,"KPR UMUM"],["SUTRIONO",5,35434219.62,1829,"RESTRUK JATIM RITEL COVID"],["SUPRIYADI",5,84722495.01,2184,"RESTRUK JATIM RITEL COVID"]]},"ARJOSARI":{"kyd":204138520601.86,"debtors":[["NILA WULANSARI",2,123421988.5,59,"KREDIT JATIM MIKRO"],["ASMORO HADI",2,483920682.0,60,"JATIM RITEL"],["SUROTO",2,7196491.78,60,"KREDIT JATIM MIKRO"],["KASIKEM",2,29601797.86,60,"KUR"],["RETNO SATRIO UTOMO",2,540369356.7,63,"JATIM RITEL"],["KABUL",2,10882759.84,63,"MULTIGUNA"],["SOEGIHARJONO",2,518607952.9,65,"RESTRUK MODAL KERJA UMUM COVID"],["ASMORO HADI",2,600000000.0,67,"JATIM RITEL RC"],["RACHMADI KUNCORO",2,202481230.7,74,"KKBP"],["LIMBANG YARTIANINGSIH",2,521515510.1,74,"JATIM RITEL"],["ENDANG SUSILOWATI",2,29161875.54,74,"KREDIT JATIM MIKRO"],["KETUT SETYAWAN",2,32256630.34,74,"KREDIT JATIM MIKRO"],["SATRIO YUDO UTOMO",2,182967221.0,74,"KUR"],["MAWAN NURIYANTO",2,282146273.6,74,"KREDIT JATIM MIKRO"],["ALFIAN ARDI ATMOKO",2,15523557.8,74,"KUR"],["SELVI HANDAYANI",2,24090728.52,74,"KUR"],["HARJANTO",2,66676143.85,74,"KPR UMUM"],["SITI MUFIDAH",2,27491444.37,74,"KUR"],["IMAM SUPATMONO",2,118223534.2,74,"RESTRUK JATIM RITEL COVID"],["AGUNG WIDODO",2,154395354.5,74,"KUR"],["DEWI YULIANA KASIH",2,120941906.8,76,"KUR"],["TURAMI",2,92971682.22,77,"KPR UMUM"],["GALIH CANDRA KURNIAWAN",2,73522635.24,80,"KREDIT JATIM MIKRO"],["SUSANTO",2,98613520.14,82,"KUR"],["MARWIYATI",2,20207440.02,83,"KUR"],["TURAHMI",2,226833573.0,85,"KUR"],["JUMINGAN",2,21468795.26,85,"INVEST UMUM"],["LILIS SUPRIYANI",2,53063463.18,85,"RESTRUKTURISASI"],["RUSMONO",2,118235045.4,89,"KREDIT JATIM MIKRO"],["RIYADI",3,75806686.2,100,"MULTIGUNA"],["SULURI CAHYONO",3,260675898.5,105,"KKBP"],["TRIAWAN",4,1131043368.0,166,"JATIM RITEL"],["HANUNG SETIANTO",4,14214988.09,166,"KREDIT JATIM MIKRO"],["TRIAWAN",4,47466774.63,166,"KREDIT JATIM MIKRO"],["SUPANGAT",5,18566809.03,185,"MULTIGUNA"],["TARMIN",5,73852577.61,192,"MULTIGUNA"],["TRIAWAN",5,879959077.6,199,"JATIM RITEL"],["JUPRI",5,2000000000.0,220,"JATIM RITEL RC"],["NUR HABIB",5,85313334.06,263,"MULTIGUNA"],["TRI RAHAYU",5,90955672.7,270,"KREDIT JATIM MIKRO"],["ANITA WARDANI",5,243239221.1,273,"KPR UMUM"],["SUTOYO",5,17409365.7,277,"MULTIGUNA"],["SUSANTO",5,3000000000.0,279,"JATIM RITEL RC"],["IHWAN SETYONO",5,86311378.3,305,"MULTIGUNA"],["SURIPTO",5,234538369.2,336,"MULTIGUNA"],["KARDI",5,83033655.75,373,"MULTIGUNA"],["MISLAN SAMSUDIN",5,21929082.53,378,"KUR"],["SUWARNI",5,288884731.2,378,"KREDIT JATIM MIKRO"],["TRISNI PURWIANTI",5,198325587.5,419,"KREDIT JATIM MIKRO"],["LATIFAH MUTIARA SARI",5,140557347.0,442,"KREDIT JATIM MIKRO"],["AMINUDDIN",5,100798353.1,496,"MULTIGUNA"],["ERLINA SETYA ARININGSIH",5,34764597.95,541,"KREDIT JATIM MIKRO"],["SUKARLIANTO",5,129062305.3,575,"RESTRUKTURISASI"],["UNTUNG WIYONO",5,127874005.2,587,"KPR UMUM"],["SUBAKIR",5,132795757.1,628,"KREDIT JATIM MIKRO"],["YUNIA FITRI ASTUTI",5,385849480.6,629,"KREDIT JATIM MIKRO"],["RIYADI",5,214619987.6,640,"KREDIT JATIM MIKRO"],["SUCIPTO",5,38854670.47,736,"RESTRUKTURISASI"],["LANDUNG",5,704075098.7,741,"RESTRUKTURISASI"],["GATOT DWI PAMUNGKAS",5,28425564.31,781,"KREDIT JATIM MIKRO"],["DAVID DWI AGUSTIAN",5,256348855.4,805,"RESTRUKTURISASI"],["PUDJI DJOKO PRAJITNO",5,262446191.0,847,"KREDIT JATIM MIKRO"],["NURUL HIDAYATI",5,172166387.5,875,"INVEST UMUM"],["WIDODO",5,94769926.69,946,"MULTIGUNA"],["DUDUNG CAHYONO",5,351071640.9,1196,"JATIM RITEL"],["WIDARTO",5,118412264.9,1592,"RESTRUK JATIM RITEL COVID"],["SUVYAN ANDY ARCHO",5,200413591.4,1729,"KPR UMUM"]]}};
+let RAW_DATA = JSON.parse(JSON.stringify(DEFAULT_RAW_DATA));
+const MASTER_DATA_KEY = "NPL_SIM_021_MASTER_DATA_V1";
+const PERSIST_KEY = "NPL_SIM_021_STATE_V5";
+
+const SKENARIO_OPTIONS = [
+  { value: 'NONE', label: 'Tetap / Existing' },
+  { value: 'LANCAR', label: 'Lancar (KOL 1)' },
+  { value: 'UPGRADE', label: 'Upgrade (Ke KOL 2 / Lancar)' },
+  { value: 'LUNAS', label: 'Lunas' },
+  { value: 'ANGSURAN_POKOK', label: 'Angsuran Pokok' },
+  { value: 'KLAIM_ASURANSI', label: 'Klaim Asuransi' },
+  { value: 'WRITEOFF', label: 'Hapus Buku (WO)' },
+  { value: 'DOWNGRADE_NPL', label: 'Turun ke NPL (KOL 3)' }
+];
+
+let activeTab = 'KONSOLIDASI';
+let state = [];
+let expansions = { CABANG:0, NGADIROJO:0, PUNUNG:0, ARJOSARI:0 };
+let fastar = { CABANG:0, NGADIROJO:0, PUNUNG:0, ARJOSARI:0 };
+let targetNplValue = 5.00;
+let memorySnapshot = null;
+
+function normalizeAction(act) {
+  if (!act) return 'NONE';
+  const upper = String(act).trim().toUpperCase();
+  if (upper === 'LANCAR' || upper === 'LANCAR (KOL 1)' || upper === 'KOL 1' || upper === 'KOL1') return 'LANCAR';
+  if (upper === 'PARTIAL' || upper === 'ANGSURAN SEBAGIAN' || upper === 'ANGSURAN_POKOK') return 'ANGSURAN_POKOK';
+  if (upper === 'KLAIM ASURANSI' || upper === 'KLAIM_ASURANSI' || upper === 'ASURANSI') return 'KLAIM_ASURANSI';
+  if (upper === 'UPGRADE' || upper === 'UPGRADE / LUNAS PENUH') return 'UPGRADE';
+  if (upper === 'LUNAS' || upper === 'LUNAS PENUH') return 'LUNAS';
+  if (upper === 'WRITEOFF' || upper === 'HAPUS BUKU (WO)' || upper === 'HAPUS BUKU') return 'WRITEOFF';
+  if (upper === 'DOWNGRADE_NPL' || upper === 'TURUN KE NPL' || upper === 'TURUN KE NPL (KOL 3)') return 'DOWNGRADE_NPL';
+  return 'NONE';
+}
+
+function getEffectiveKol(d) {
+  const awal = Number(d.kolAwal) || 2;
+  const norm = normalizeAction(d.action);
+  if (norm === 'LUNAS' || norm === 'KLAIM_ASURANSI' || norm === 'WRITEOFF') {
+    return 0;
+  }
+  if (norm === 'LANCAR') {
+    return 1;
+  }
+  if (norm === 'DOWNGRADE_NPL') {
+    return awal === 2 ? 3 : awal;
+  }
+  if (norm === 'UPGRADE') {
+    return awal === 2 ? 1 : 2;
+  }
+  return awal;
+}
+
+function getEffectiveBalance(d) {
+  const norm = normalizeAction(d.action);
+  if (norm === 'LUNAS' || norm === 'KLAIM_ASURANSI' || norm === 'WRITEOFF') {
+    return 0;
+  }
+  if (norm === 'ANGSURAN_POKOK') {
+    return Math.max(0, d.bakiAwal - (Number(d.payAmount) || 0));
+  }
+  return d.bakiAwal;
+}
+
+function getSimRemNpl(d) {
+  const effKol = getEffectiveKol(d);
+  if (effKol >= 3) {
+    return getEffectiveBalance(d);
+  }
+  return 0;
+}
+
+function buildFreshState() {
+  const list = [];
+  let idx = 1;
+  Object.keys(RAW_DATA).forEach(u => {
+    RAW_DATA[u].debtors.forEach(d => {
+      list.push({
+        id: idx++,
+        unit: u,
+        nama: d[0],
+        skim: d[4] ? String(d[4]).trim().toUpperCase() : '-',
+        kolAwal: d[1],
+        bakiAwal: d[2],
+        dpd: Math.max(0, Math.round(Number(d[3]) || 0)),
+        jatuhTempo: d[5] ? (normalizeJatuhTempoDate(d[5]) || String(d[5]).trim()) : '',
+        action: 'NONE',
+        payAmount: 0,
+        note: ''
+      });
+    });
+  });
+  return list;
+}
+
+function fmtAccounting(n, showRp = true, decimals = 2) {
+  const num = Number(n) || 0;
+  const neg = num < 0;
+  const absVal = Math.abs(num);
+  const fixed = absVal.toFixed(decimals);
+  const parts = fixed.split('.');
+  const intFormatted = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  const numStr = decimals > 0 ? (intFormatted + ',' + parts[1]) : intFormatted;
+  const body = neg ? ('(' + numStr + ')') : numStr;
+  return showRp ? ('Rp ' + body) : body;
+}
+const fmtRp = n => fmtAccounting(n, true, 2);
+const fmtShort = n => fmtAccounting(n, true, 2);
+
+function calcMetrics(uf) {
+  const units = uf==='KONSOLIDASI' ? Object.keys(RAW_DATA) : [uf];
+  let kydBase=0, kydSim=0, nplBase=0, nplSim=0, k2=0, k3=0, k4=0, k5=0;
+  units.forEach(u => { kydBase += RAW_DATA[u].kyd; kydSim += RAW_DATA[u].kyd + (expansions[u]||0) + (fastar[u]||0); });
+
+  state.forEach(d => {
+    if (!units.includes(d.unit)) return;
+    const awalKol = Number(d.kolAwal) || 2;
+    const effKol = getEffectiveKol(d);
+    const effBal = getEffectiveBalance(d);
+    const norm = normalizeAction(d.action);
+
+    if (awalKol >= 3) {
+      nplBase += d.bakiAwal;
+    }
+
+    if (norm === 'LUNAS' || norm === 'KLAIM_ASURANSI' || norm === 'WRITEOFF' || norm === 'ANGSURAN_POKOK') {
+      kydSim -= Math.min(d.bakiAwal, Number(d.payAmount) || 0);
+    }
+
+    if (effKol === 2) k2 += effBal;
+    else if (effKol === 3) { k3 += effBal; nplSim += effBal; }
+    else if (effKol === 4) { k4 += effBal; nplSim += effBal; }
+    else if (effKol === 5) { k5 += effBal; nplSim += effBal; }
+  });
+
+  return { kydBase, kydSim, nplBase, nplSim, ratioBase:kydBase?(nplBase/kydBase)*100:0, ratioSim:kydSim?(nplSim/kydSim)*100:0, k2, k3, k4, k5 };
+}
+
+function renderTabs() {
+  document.getElementById('unitTabs').innerHTML = ['KONSOLIDASI', ...Object.keys(RAW_DATA)].map(u => {
+    const m = calcMetrics(u);
+    return `<button class="tab ${activeTab===u?'active':''}" onclick="switchTab('${u}')">${u} <span class="badge">${m.ratioSim.toFixed(2)}%</span></button>`;
+  }).join('');
+}
+
+function switchTab(u) {
+  activeTab = u;
+  saveToStorage();
+  render();
+}
+
+function onTargetInputChange(v) {
+  const parsed = parseFloat(v);
+  if (isFinite(parsed) && parsed > 0) {
+    targetNplValue = parsed;
+    saveToStorage();
+  }
+  render();
+}
+
+function renderKPIs() {
+  const m = calcMetrics(activeTab), diff = m.ratioSim - m.ratioBase, drop = m.nplBase - m.nplSim;
+  const re = document.getElementById('kpiNplRatio');
+  re.textContent = m.ratioSim.toFixed(2)+'%';
+  re.style.color = m.ratioSim<=5 ? 'var(--success)' : 'var(--danger)';
+  document.getElementById('kpiNplBase').textContent = m.ratioBase.toFixed(2)+'%';
+  const pl = document.getElementById('kpiNplDiff');
+  pl.textContent = (diff<=0?'':'+')+diff.toFixed(2)+'%';
+  pl.className = 'pill '+(diff<-0.001?'pill-good':(diff>0.001?'pill-bad':'pill-neutral'));
+  document.getElementById('kpiNplNominal').textContent = fmtShort(m.nplSim);
+  document.getElementById('kpiNplDrop').textContent = fmtShort(drop);
+  document.getElementById('kpiKydNominal').textContent = fmtShort(m.kydSim);
+  document.getElementById('kpiKydBase').textContent = fmtShort(m.kydBase);
+  document.getElementById('kpiKolBreakdown').innerHTML = `<div style="color:#1e40af">KOL 2 (DPK): <strong>${fmtShort(m.k2)}</strong></div><div>KOL 3: <strong>${fmtShort(m.k3)}</strong></div><div>KOL 4: <strong>${fmtShort(m.k4)}</strong></div><div>KOL 5: <strong>${fmtShort(m.k5)}</strong></div>`;
+  const tp = parseFloat(document.getElementById('targetNplInput').value)||targetNplValue||5.0;
+  const nd = m.nplSim - (tp/100)*m.kydSim;
+  const te = document.getElementById('targetResult');
+  te.innerHTML = nd<=0
+    ? `Target Tercapai! NPL simulasi (${m.ratioSim.toFixed(2)}%) &le; ${tp.toFixed(2)}%.`
+    : `Butuh penyelesaian NPL <strong>${fmtRp(nd)}</strong> (atau ekspansi kredit lancar baru <strong>${fmtShort((m.nplSim/(tp/100))-m.kydSim)}</strong>).`;
+}
+
+function buildSelectHtml(debtorId, currentAction, kolAwal) {
+  const norm = normalizeAction(currentAction);
+  const isKol2 = Number(kolAwal) === 2;
+  const opts = SKENARIO_OPTIONS.filter(o => {
+    if (o.value === 'DOWNGRADE_NPL' && !isKol2) return false;
+    return true;
+  }).map(o => {
+    let lbl = o.label;
+    if (o.value === 'UPGRADE') {
+      lbl = isKol2 ? 'Upgrade (Ke Lancar / KOL 1)' : 'Upgrade (Ke KOL 2)';
+    }
+    return `<option value="${o.value}" ${norm === o.value ? 'selected' : ''}>${lbl}</option>`;
+  }).join('');
+  return `<select class="action-select" data-id="${debtorId}" onchange="updateAction(${debtorId}, this.value)">${opts}</select>`;
+}
+
+function updateAction(id, act) {
+  const it = state.find(d => Number(d.id) === Number(id));
+  if (!it) return;
+  const norm = normalizeAction(act);
+  it.action = norm;
+  if (norm === 'LANCAR' || norm === 'UPGRADE' || norm === 'LUNAS' || norm === 'KLAIM_ASURANSI' || norm === 'WRITEOFF') {
+    it.payAmount = it.bakiAwal;
+  } else if (norm === 'ANGSURAN_POKOK') {
+    it.payAmount = Math.round(it.bakiAwal * 0.5);
+  } else {
+    it.payAmount = 0;
+  }
+  saveToStorage();
+  render();
+}
+
+function updateNote(id, val) {
+  const it = state.find(d => Number(d.id) === Number(id));
+  if (!it) return;
+  it.note = String(val || '');
+  saveToStorage();
+}
+
+function updateDpd(id, val) {
+  const it = state.find(d => Number(d.id) === Number(id));
+  if (!it) return;
+  const cleaned = Math.max(0, Math.round(parseFloat(String(val || '').replace(/[^0-9]/g, '')) || 0));
+  it.dpd = cleaned;
+  if (RAW_DATA[it.unit] && Array.isArray(RAW_DATA[it.unit].debtors)) {
+    const rawMatch = RAW_DATA[it.unit].debtors.find(r => r[0] === it.nama && Number(r[2]) === Number(it.bakiAwal));
+    if (rawMatch) rawMatch[3] = cleaned;
+  }
+  saveToStorage();
+}
+
+function formatDateToDDMMYYYY(dateObj) {
+  if (!(dateObj instanceof Date) || isNaN(dateObj.getTime())) return '';
+  const dd = String(dateObj.getDate()).padStart(2, '0');
+  const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const yyyy = String(dateObj.getFullYear()).padStart(4, '0');
+  return `${dd}/${mm}/${yyyy}`;
+}
+
+function parseDDMMYYYY(dateStr) {
+  const s = String(dateStr || '').trim();
+  if (!s) return null;
+  const mSlash = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(s);
+  if (mSlash) {
+    const dd = Number(mSlash[1]);
+    const mm = Number(mSlash[2]);
+    const yyyy = Number(mSlash[3]);
+    if (mm < 1 || mm > 12 || dd < 1 || dd > 31) return null;
+    const dt = new Date(yyyy, mm - 1, dd);
+    if (dt.getFullYear() !== yyyy || dt.getMonth() !== mm - 1 || dt.getDate() !== dd) return null;
+    return dt;
+  }
+  const digits = s.replace(/\D/g, '');
+  if (/^\d{6}$/.test(digits)) {
+    const dd = Number(digits.slice(0, 2));
+    const mm = Number(digits.slice(2, 4));
+    const yy = Number(digits.slice(4, 6));
+    const fullYear = yy >= 70 ? 1900 + yy : 2000 + yy;
+    if (mm < 1 || mm > 12 || dd < 1 || dd > 31) return null;
+    const dt = new Date(fullYear, mm - 1, dd);
+    if (dt.getFullYear() !== fullYear || dt.getMonth() !== mm - 1 || dt.getDate() !== dd) return null;
+    return dt;
+  }
+  return null;
+}
+
+function parseDateLocal(dateStr) {
+  if (!dateStr) return null;
+  const s = String(dateStr).trim();
+  if (!s) return null;
+  const fromDdmmyyyy = parseDDMMYYYY(s);
+  if (fromDdmmyyyy) return fromDdmmyyyy;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s);
+  if (m) {
+    const res = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+    return isNaN(res.getTime()) ? null : res;
+  }
+  const dt = new Date(s);
+  return isNaN(dt.getTime()) ? null : new Date(dt.getFullYear(), dt.getMonth(), dt.getDate());
+}
+
+function getDueStatus(dateStr) {
+  const target = parseDateLocal(dateStr);
+  if (!target) return 'NONE';
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if (target.getTime() < today.getTime()) return 'OVERDUE';
+  if (target.getFullYear() === today.getFullYear() && target.getMonth() === today.getMonth()) return 'THIS_MONTH';
+  return 'UPCOMING';
+}
+
+function applyDueStyle(id, dateStr) {
+  const status = getDueStatus(dateStr);
+  const jtEl = document.getElementById('jt_' + id);
+  if (jtEl) {
+    jtEl.classList.remove('jt-overdue', 'jt-current-month');
+    if (status === 'OVERDUE') jtEl.classList.add('jt-overdue');
+    else if (status === 'THIS_MONTH') jtEl.classList.add('jt-current-month');
+    const tr = jtEl.closest('tr');
+    if (tr) {
+      tr.classList.remove('row-jt-overdue', 'row-jt-current-month');
+      if (status === 'OVERDUE') tr.classList.add('row-jt-overdue');
+      else if (status === 'THIS_MONTH') tr.classList.add('row-jt-current-month');
+    }
+  }
+}
+
+function updateJatuhTempo(id, val, finalize = false) {
+  const it = state.find(d => Number(d.id) === Number(id));
+  if (!it) return;
+  const typed = formatJtTyping(val);
+  const cleanDate = finalize ? (normalizeJatuhTempoDate(typed) || typed) : typed;
+  it.jatuhTempo = cleanDate;
+  if (RAW_DATA[it.unit] && Array.isArray(RAW_DATA[it.unit].debtors)) {
+    const rawMatch = RAW_DATA[it.unit].debtors.find(r => r[0] === it.nama && Number(r[2]) === Number(it.bakiAwal));
+    if (rawMatch) rawMatch[5] = cleanDate;
+  }
+  applyDueStyle(id, cleanDate);
+  saveToStorage();
+}
+
+function escapeHtmlAttr(str) {
+  return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function renderSkimFilterOptions() {
+  const sel = document.getElementById('skimFilter');
+  if (!sel) return;
+  const cur = sel.value || 'ALL';
+  const skims = [...new Set(state.map(d => d.skim).filter(s => s && s !== '-'))].sort();
+  sel.innerHTML = '<option value="ALL">Semua Skim Kredit</option>' +
+    skims.map(s => `<option value="${escapeHtmlAttr(s)}" ${s === cur ? 'selected' : ''}>${escapeHtmlAttr(s)}</option>`).join('');
+}
+
+function renderTable() {
+  const s = document.getElementById('searchInput').value.toLowerCase();
+  const kf = document.getElementById('kolFilter').value;
+  const skf = document.getElementById('skimFilter') ? document.getElementById('skimFilter').value : 'ALL';
+  const jtf = document.getElementById('jtFilter') ? document.getElementById('jtFilter').value : 'ALL';
+  const sf = document.getElementById('sortFilter').value;
+  const units = activeTab==='KONSOLIDASI'?Object.keys(RAW_DATA):[activeTab];
+
+  let list = state.filter(d => {
+    if (!units.includes(d.unit)) return false;
+    if (s && !(d.nama.toLowerCase().includes(s) || (d.skim && d.skim.toLowerCase().includes(s)))) return false;
+    if (skf !== 'ALL' && d.skim !== skf) return false;
+
+    const effKol = getEffectiveKol(d);
+
+    if (kf === 'ALL') {
+      if (![2, 3, 4, 5].includes(effKol)) return false;
+    } else if (kf === '1') {
+      if (effKol !== 1) return false;
+    } else if (['2', '3', '4', '5'].includes(kf)) {
+      if (String(effKol) !== kf) return false;
+    } else if (kf === 'LUNAS') {
+      if (effKol !== 0) return false;
+    } else if (kf === 'SIM') {
+      if (!(normalizeAction(d.action) !== 'NONE' || (d.note && d.note.trim() !== ''))) return false;
+    }
+
+    if (jtf !== 'ALL') {
+      const dueSt = getDueStatus(d.jatuhTempo);
+      if (jtf === 'OVERDUE' && dueSt !== 'OVERDUE') return false;
+      if (jtf === 'THIS_MONTH' && dueSt !== 'THIS_MONTH') return false;
+      if (jtf === 'HAS_JT' && dueSt === 'NONE') return false;
+      if (jtf === 'NO_JT' && dueSt !== 'NONE') return false;
+    }
+    return true;
+  });
+
+  if(sf==='DESC') list.sort((a,b)=>b.bakiAwal-a.bakiAwal);
+  if(sf==='ASC') list.sort((a,b)=>a.bakiAwal-b.bakiAwal);
+  if(sf==='DPD_DESC') list.sort((a,b)=>(Number(b.dpd)||0)-(Number(a.dpd)||0));
+  if(sf==='DPD_ASC') list.sort((a,b)=>(Number(a.dpd)||0)-(Number(b.dpd)||0));
+  if(sf==='NAME') list.sort((a,b)=>a.nama.localeCompare(b.nama));
+
+  document.getElementById('tableCount').textContent = `Menampilkan ${list.length} debitur`;
+  document.getElementById('debtorTbody').innerHTML = list.map((d,i) => {
+    const norm = normalizeAction(d.action);
+    const effKol = getEffectiveKol(d);
+    const rem = getSimRemNpl(d);
+    const dis = (norm==='NONE'||norm==='LANCAR'||norm==='UPGRADE'||norm==='LUNAS'||norm==='KLAIM_ASURANSI'||norm==='WRITEOFF'||norm==='DOWNGRADE_NPL')?'disabled':'';
+    const isRowActive = norm !== 'NONE' || (d.note && d.note.trim() !== '');
+    const dpdVal = Number(d.dpd) > 0 ? Number(d.dpd) : '';
+    const dueSt = getDueStatus(d.jatuhTempo);
+    const jtClass = dueSt === 'OVERDUE' ? 'jt-overdue' : (dueSt === 'THIS_MONTH' ? 'jt-current-month' : '');
+    const rowDueClass = dueSt === 'OVERDUE' ? 'row-jt-overdue' : (dueSt === 'THIS_MONTH' ? 'row-jt-current-month' : '');
+
+    let kolLabel = `KOL ${effKol}`;
+    if (effKol === 1) kolLabel = 'LANCAR (KOL 1)';
+    else if (effKol === 0) kolLabel = 'SELESAI / LUNAS';
+
+    const movedHint = effKol !== Number(d.kolAwal)
+      ? `<span class="kol-sub-hint">Awal: KOL ${d.kolAwal}</span>`
+      : '';
+
+    return `<tr class="${[isRowActive?'row-simulated':'', rowDueClass].filter(Boolean).join(' ')}">
+      <td>${i+1}</td><td><strong>${d.unit}</strong></td><td>${d.nama}</td>
+      <td><span class="pill pill-neutral">${escapeHtmlAttr(d.skim || '-')}</span></td>
+      <td><span class="kol-badge kol-${effKol}">${kolLabel}</span>${movedHint}</td>
+      <td class="num"><input type="number" min="0" step="1" class="dpd-input" id="dpd_${d.id}" placeholder="0" value="${dpdVal}" oninput="updateDpd(${d.id}, this.value)"></td>
+      <td><input type="text" inputmode="numeric" maxlength="10" placeholder="DD/MM/YYYY" class="jt-input ${jtClass}" id="jt_${d.id}" value="${escapeHtmlAttr(normalizeJatuhTempoDate(d.jatuhTempo || '') || d.jatuhTempo || '')}" oninput="const v=formatJtTyping(this.value); if(this.value!==v) this.value=v; updateJatuhTempo(${d.id}, v, false)" onblur="const norm=normalizeJatuhTempoDate(this.value)||formatJtTyping(this.value); this.value=norm; updateJatuhTempo(${d.id}, norm, true)"></td>
+      <td class="num">${fmtRp(d.bakiAwal)}</td>
+      <td>${buildSelectHtml(d.id, norm, d.kolAwal)}</td>
+      <td><input type="text" class="note-input" id="note_${d.id}" placeholder="Isi keterangan..." value="${escapeHtmlAttr(d.note)}" oninput="updateNote(${d.id}, this.value)"></td>
+      <td class="num"><input type="text" inputmode="numeric" class="pay-input" id="pay_${d.id}" value="${fmtAccounting(d.payAmount, false, 2)}" ${dis} oninput="handlePayInput(${d.id}, this)" onblur="handlePayBlur(${d.id}, this)"></td>
+      <td class="num" id="rem_${d.id}" style="font-weight:700;color:${rem===0?'var(--success)':'var(--danger)'}">${fmtRp(rem)}</td>
+    </tr>`;
+  }).join('');
+}
+
+const RESET_PASSWORD = "PPK021";
+
+function resetAll() {
+  const modal = document.getElementById('resetModal');
+  const input = document.getElementById('resetPwdInput');
+  const err = document.getElementById('resetPwdErr');
+  if (input) input.value = '';
+  if (err) err.textContent = '';
+  if (modal) {
+    modal.classList.add('show');
+    setTimeout(() => { if (input) input.focus(); }, 50);
+  }
+}
+
+function closeResetModal() {
+  const modal = document.getElementById('resetModal');
+  if (modal) modal.classList.remove('show');
+}
+
+function confirmReset() {
+  const input = document.getElementById('resetPwdInput');
+  const err = document.getElementById('resetPwdErr');
+  const val = input ? input.value.trim() : '';
+  if (val !== RESET_PASSWORD) {
+    if (err) err.textContent = 'Password salah! Reset dibatalkan.';
+    if (input) { input.focus(); input.select(); }
+    return;
+  }
+  closeResetModal();
+  executeResetAll();
+}
+
+function executeResetAll() {
+  clearPersistedPayload();
+  state = buildFreshState();
+  expansions = { CABANG:0, NGADIROJO:0, PUNUNG:0, ARJOSARI:0 };
+  fastar = { CABANG:0, NGADIROJO:0, PUNUNG:0, ARJOSARI:0 };
+  targetNplValue = 5.00;
+  activeTab = "KONSOLIDASI";
+  document.getElementById('targetNplInput').value = "5.00";
+  const el = document.getElementById('saveStatus');
+  if (el) el.textContent = 'Direset ke data awal';
+  render();
+  if (getFirebaseEndpoint()) pushToCloud();
+}
+
+function exportCSV() {
+  let csv = 'Unit,Nama Debitur,Skim Kredit,KOL Awal,KOL Simulasi,Tunggakan Hari,Jatuh Tempo,Baki Debet Awal,Skenario,Keterangan,Nominal Penyelesaian,Sisa NPL Simulasi,FASTAR Unit,Ekspansi KYD Baru Unit\n';
+  state.forEach(d => {
+    const safeNote = String(d.note || '').replace(/"/g, '""');
+    const safeSkim = String(d.skim || '-').replace(/"/g, '""');
+    const effKol = getEffectiveKol(d);
+    const kolSimLabel = effKol === 0 ? 'LUNAS/SELESAI' : (effKol === 1 ? 'LANCAR (KOL 1)' : `KOL ${effKol}`);
+    const remNpl = getSimRemNpl(d);
+    const dpdVal = Math.max(0, Math.round(Number(d.dpd) || 0));
+    const safeJt = String(d.jatuhTempo || '').replace(/"/g, '""');
+    csv += `"${d.unit}","${d.nama}","${safeSkim}",${d.kolAwal},"${kolSimLabel}",${dpdVal},"${safeJt}",${d.bakiAwal.toFixed(2)},"${d.action}","${safeNote}",${d.payAmount.toFixed(2)},${remNpl.toFixed(2)},${(Number(fastar[d.unit])||0).toFixed(2)},${(Number(expansions[d.unit])||0).toFixed(2)}\n`;
+  });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'})); a.download = `Hasil_Simulasi_NPL_${activeTab}.csv`; a.click();
+}
+
+function render() { renderFastarGrid(); renderExpGrid(); renderTabs(); renderKPIs(); renderSkimFilterOptions(); renderTable(); }
+
+function readPersistedPayload() {
+  try {
+    const h = window.location.hash || "";
+    const match = h.match(/state=([^&]+)/);
+    if (match && match[1]) {
+      const jsonStr = decodeURIComponent(escape(atob(decodeURIComponent(match[1]))));
+      const obj = JSON.parse(jsonStr);
+      if (obj && typeof obj === "object") return { data: obj, source: "URL" };
+    }
+  } catch (err) {}
+  try {
+    if (window.localStorage) {
+      const raw = window.localStorage.getItem(PERSIST_KEY);
+      if (raw) {
+        const obj = JSON.parse(raw);
+        if (obj && typeof obj === "object") return { data: obj, source: "Browser" };
+      }
+    }
+  } catch (err) {}
+  try {
+    if (typeof window.name === "string" && window.name.startsWith("NPL021_V5:")) {
+      const raw = window.name.slice("NPL021_V5:".length);
+      const obj = JSON.parse(raw);
+      if (obj && typeof obj === "object") return { data: obj, source: "Sesi" };
+    }
+  } catch (err) {}
+  return null;
+}
+
+function buildPersistPayload() {
+  const modified = [];
+  for (let i = 0; i < state.length; i++) {
+    const d = state[i];
+    const act = normalizeAction(d.action);
+    const amt = Math.round(parseFloat(d.payAmount) || 0);
+    const note = String(d.note || "").trim();
+    const dpd = Math.max(0, Math.round(Number(d.dpd) || 0));
+    const jt = String(d.jatuhTempo || "").trim();
+    if (act !== "NONE" || amt > 0 || note !== "" || dpd > 0 || jt !== "") {
+      modified.push([d.id, act, amt, note, dpd, jt]);
+    }
+  }
+  return {
+    v: 5,
+    activeTab: activeTab,
+    expansions: {
+      CABANG: Number(expansions.CABANG) || 0,
+      NGADIROJO: Number(expansions.NGADIROJO) || 0,
+      PUNUNG: Number(expansions.PUNUNG) || 0,
+      ARJOSARI: Number(expansions.ARJOSARI) || 0
+    },
+    fastar: {
+      CABANG: Number(fastar.CABANG) || 0,
+      NGADIROJO: Number(fastar.NGADIROJO) || 0,
+      PUNUNG: Number(fastar.PUNUNG) || 0,
+      ARJOSARI: Number(fastar.ARJOSARI) || 0
+    },
+    targetNplValue: Number(targetNplValue) || 5.0,
+    modified: modified
+  };
+}
+
+function saveToStorage() {
+  const payload = buildPersistPayload();
+  memorySnapshot = payload;
+  const jsonStr = JSON.stringify(payload);
+  const channels = [];
+  try {
+    if (window.localStorage) {
+      window.localStorage.setItem(PERSIST_KEY, jsonStr);
+      channels.push("Browser");
+    }
+  } catch (err) {}
+  try {
+    window.name = "NPL021_V5:" + jsonStr;
+    channels.push("Sesi");
+  } catch (err) {}
+  try {
+    const b64 = encodeURIComponent(btoa(unescape(encodeURIComponent(jsonStr))));
+    if (b64.length < 300000 && window.history && typeof window.history.replaceState === "function") {
+      window.history.replaceState(null, "", "#state=" + b64);
+      channels.push("URL");
+    }
+  } catch (err) {}
+  const el = document.getElementById("saveStatus");
+  if (el) {
+    el.textContent = channels.length > 0
+      ? "Tersimpan (" + channels.join(" + ") + ") • " + payload.modified.length + " debitur diubah"
+      : "Tersimpan di memori";
+  }
+  if (!isApplyingRemote) scheduleCloudPush();
+}
+
+function clearPersistedPayload() {
+  memorySnapshot = null;
+  try { if (window.localStorage) window.localStorage.removeItem(PERSIST_KEY); } catch (err) {}
+  try { if (typeof window.name === "string" && window.name.startsWith("NPL021_V5:")) window.name = ""; } catch (err) {}
+  try {
+    if (window.history && typeof window.history.replaceState === "function") {
+      window.history.replaceState(null, "", window.location.pathname + window.location.search);
+    }
+  } catch (err) {}
+}
+
+function loadFromStorage() {
+  state = buildFreshState();
+  expansions = { CABANG:0, NGADIROJO:0, PUNUNG:0, ARJOSARI:0 };
+  fastar = { CABANG:0, NGADIROJO:0, PUNUNG:0, ARJOSARI:0 };
+  targetNplValue = 5.00;
+  activeTab = "KONSOLIDASI";
+
+  const found = readPersistedPayload();
+  if (!found || !found.data) return;
+
+  const saved = found.data;
+  if (Array.isArray(saved.modified)) {
+    const mapById = new Map(saved.modified.map(x => [Number(x[0]), { action: x[1], payAmount: x[2], note: x[3] || "", dpd: Number(x[4]) || 0, jatuhTempo: x[5] || "" }]));
+    state.forEach(d => {
+      const hit = mapById.get(Number(d.id));
+      if (hit) {
+        d.action = normalizeAction(hit.action);
+        d.payAmount = Math.max(0, Math.min(d.bakiAwal, parseFloat(hit.payAmount) || 0));
+        d.note = String(hit.note || "");
+        if (hit.dpd > 0) d.dpd = Math.max(0, Math.round(hit.dpd));
+        if (hit.jatuhTempo) d.jatuhTempo = String(hit.jatuhTempo).trim();
+      }
+    });
+  }
+  if (saved.expansions && typeof saved.expansions === "object") {
+    ["CABANG", "NGADIROJO", "PUNUNG", "ARJOSARI"].forEach(u => {
+      const val = parseFloat(saved.expansions[u]);
+      if (isFinite(val)) expansions[u] = val;
+    });
+  }
+  if (saved.fastar && typeof saved.fastar === "object") {
+    ["CABANG", "NGADIROJO", "PUNUNG", "ARJOSARI"].forEach(u => {
+      const val = parseFloat(saved.fastar[u]);
+      if (isFinite(val) && val >= 0) fastar[u] = val;
+    });
+  }
+  const tVal = parseFloat(saved.targetNplValue);
+  if (isFinite(tVal) && tVal > 0) targetNplValue = tVal;
+  if (saved.activeTab && (saved.activeTab === "KONSOLIDASI" || RAW_DATA[saved.activeTab])) {
+    activeTab = saved.activeTab;
+  }
+}
+
+function formatAccountingNumber(val) {
+  const num = Math.max(0, Math.round(Number(val) || 0));
+  return num.toLocaleString('id-ID');
+}
+
+function parseAccountingInput(raw) {
+  if (typeof raw === 'number') return isFinite(raw) && raw >= 0 ? Math.round(raw) : 0;
+  let str = String(raw || '').trim().replace(/[^0-9.,-]/g, '');
+  if (!str) return 0;
+  if (str.includes(',')) {
+    const parts = str.split(',');
+    const intPart = parts[0].replace(/\./g, '');
+    const decPart = (parts[1] || '').replace(/[^0-9]/g, '');
+    const parsed = parseFloat(intPart + (decPart ? '.' + decPart : ''));
+    return isFinite(parsed) && parsed >= 0 ? Math.round(parsed) : 0;
+  }
+  const parsed = parseFloat(str.replace(/\./g, ''));
+  return isFinite(parsed) && parsed >= 0 ? Math.round(parsed) : 0;
+}
+
+function renderFastarGrid() {
+  const grid = document.getElementById('fastarUnitGrid');
+  const totalEl = document.getElementById('fastarTotalLabel');
+  const sumFastar = Object.values(fastar).reduce((a, b) => a + (Number(b) || 0), 0);
+  if (totalEl) totalEl.textContent = fmtRp(sumFastar);
+  if (!grid) return;
+
+  grid.innerHTML = Object.keys(RAW_DATA).map(u => {
+    const fVal = Math.round(Number(fastar[u]) || 0);
+    const formattedVal = formatAccountingNumber(fVal);
+    const kydAfterFastar = RAW_DATA[u].kyd + (expansions[u] || 0) + (Number(fastar[u]) || 0);
+    return `<div class="fastar-item">
+      <div class="fastar-item-top">
+        <span class="fastar-unit">${u}</span>
+        <span class="fastar-kyd-base">KYD Awal: ${fmtShort(RAW_DATA[u].kyd)}</span>
+      </div>
+      <div class="fastar-input-row">
+        <span class="fastar-prefix">FASTAR (Rp)</span>
+        <input type="text" inputmode="numeric" class="fastar-input" id="fastar_input_${u}" placeholder="0" value="${formattedVal}" oninput="handleFastarInput('${u}', this)" onblur="handleFastarBlur('${u}', this)">
+      </div>
+      <div class="fastar-foot">
+        <span>KYD + FASTAR:</span>
+        <strong id="fastar_kyd_${u}">${fmtShort(kydAfterFastar)}</strong>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function handleFastarInput(unit, el) {
+  if (!RAW_DATA[unit] || !el) return;
+  const numericVal = parseAccountingInput(el.value);
+  fastar[unit] = numericVal;
+  const formatted = numericVal === 0 && el.value.trim() === '' ? '' : formatAccountingNumber(numericVal);
+  if (el.value !== formatted) el.value = formatted;
+  saveToStorage();
+  renderTabs();
+  renderKPIs();
+  const totalEl = document.getElementById('fastarTotalLabel');
+  if (totalEl) totalEl.textContent = fmtRp(Object.values(fastar).reduce((a, b) => a + (Number(b) || 0), 0));
+  const unitKydEl = document.getElementById('fastar_kyd_' + unit);
+  if (unitKydEl) unitKydEl.textContent = fmtShort(RAW_DATA[unit].kyd + (expansions[unit] || 0) + fastar[unit]);
+}
+
+function handleFastarBlur(unit, el) {
+  if (!RAW_DATA[unit] || !el) return;
+  fastar[unit] = parseAccountingInput(el.value);
+  el.value = formatAccountingNumber(fastar[unit]);
+  saveToStorage();
+  render();
+}
+
+function renderExpGrid() {
+  const grid = document.getElementById('expUnitGrid');
+  const totalEl = document.getElementById('expTotalLabel');
+  const sumExp = Object.values(expansions).reduce((a, b) => a + (Number(b) || 0), 0);
+  if (totalEl) totalEl.textContent = fmtRp(sumExp);
+  if (!grid) return;
+
+  grid.innerHTML = Object.keys(RAW_DATA).map(u => {
+    const eVal = Math.round(Number(expansions[u]) || 0);
+    const formattedVal = formatAccountingNumber(eVal);
+    const fVal = Number(fastar[u]) || 0;
+    const kydTotalUnit = RAW_DATA[u].kyd + fVal + eVal;
+    const mUnit = calcMetrics(u);
+    return `<div class="fastar-item">
+      <div class="fastar-item-top">
+        <span class="fastar-unit">${u}</span>
+        <span class="fastar-kyd-base">NPL Unit: <strong style="color:${mUnit.ratioSim <= 5 ? 'var(--success)' : 'var(--danger)'}">${mUnit.ratioSim.toFixed(2)}%</strong></span>
+      </div>
+      <div class="fastar-input-row">
+        <span class="fastar-prefix">Ekspansi (Rp)</span>
+        <input type="text" inputmode="numeric" class="fastar-input" id="exp_input_${u}" placeholder="0" value="${formattedVal}" oninput="handleExpUnitInput('${u}', this)" onblur="handleExpUnitBlur('${u}', this)">
+      </div>
+      <div class="fastar-foot">
+        <span>Total KYD Simulasi:</span>
+        <strong id="exp_kyd_${u}">${fmtShort(kydTotalUnit)}</strong>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function handleExpUnitInput(unit, el) {
+  if (!RAW_DATA[unit] || !el) return;
+  const numericVal = parseAccountingInput(el.value);
+  expansions[unit] = numericVal;
+  const formatted = numericVal === 0 && el.value.trim() === '' ? '' : formatAccountingNumber(numericVal);
+  if (el.value !== formatted) el.value = formatted;
+  renderFastarGrid();
+  saveToStorage();
+  renderTabs();
+  renderKPIs();
+  const totalEl = document.getElementById('expTotalLabel');
+  if (totalEl) totalEl.textContent = fmtRp(Object.values(expansions).reduce((a, b) => a + (Number(b) || 0), 0));
+  Object.keys(RAW_DATA).forEach(u => {
+    const kydEl = document.getElementById('exp_kyd_' + u);
+    if (kydEl) kydEl.textContent = fmtShort(RAW_DATA[u].kyd + (Number(fastar[u]) || 0) + (Number(expansions[u]) || 0));
+  });
+}
+
+function handleExpUnitBlur(unit, el) {
+  if (!RAW_DATA[unit] || !el) return;
+  expansions[unit] = parseAccountingInput(el.value);
+  el.value = formatAccountingNumber(expansions[unit]);
+  saveToStorage();
+  render();
+}
+
+function parseAccountingFlexible(raw) {
+  if (typeof raw === 'number') return isFinite(raw) && raw >= 0 ? raw : 0;
+  let str = String(raw || '').trim().replace(/[^0-9.,-]/g, '').replace(/-/g, '');
+  if (!str) return 0;
+  if (str.includes(',')) {
+    const parts = str.split(',');
+    const intPart = parts[0].replace(/\./g, '') || '0';
+    const decPart = (parts[1] || '').replace(/[^0-9]/g, '').slice(0, 2);
+    const val = parseFloat(intPart + (decPart ? '.' + decPart : ''));
+    return isFinite(val) && val >= 0 ? val : 0;
+  }
+  const val = parseFloat(str.replace(/\./g, ''));
+  return isFinite(val) && val >= 0 ? val : 0;
+}
+
+function handlePayInput(id, el) {
+  const it = state.find(d => Number(d.id) === Number(id));
+  if (!it || !el) return;
+  let n = parseAccountingFlexible(el.value);
+  if (n > it.bakiAwal) n = it.bakiAwal;
+  it.payAmount = n;
+  if (n > 0 && it.action === 'NONE') it.action = 'ANGSURAN_POKOK';
+  if (n === 0 && it.action === 'ANGSURAN_POKOK') it.action = 'NONE';
+  saveToStorage();
+  renderTabs();
+  renderKPIs();
+  const rc = document.getElementById('rem_' + id);
+  if (rc) rc.textContent = fmtRp(getSimRemNpl(it));
+}
+
+function handlePayBlur(id, el) {
+  const it = state.find(d => Number(d.id) === Number(id));
+  if (!it || !el) return;
+  let n = parseAccountingFlexible(el.value);
+  if (n > it.bakiAwal) n = it.bakiAwal;
+  it.payAmount = n;
+  el.value = fmtAccounting(n, false, 2);
+  saveToStorage();
+  render();
+}
+
+const CLOUD_CFG_KEY = "NPL_SIM_021_CLOUD_CFG_V1";
+const DEFAULT_FIREBASE_URL = "https://simulasinpl021-default-rtdb.asia-southeast1.firebasedatabase.app";
+const DEFAULT_ROOM_ID = "npl_021_utama";
+
+let cloudConfig = { url: DEFAULT_FIREBASE_URL, room: DEFAULT_ROOM_ID };
+let cloudPollTimer = null;
+let cloudPushTimer = null;
+let lastCloudHash = "";
+let isApplyingRemote = false;
+
+function loadCloudConfig() {
+  cloudConfig.url = (DEFAULT_FIREBASE_URL || "").trim().replace(/\/+$/, "");
+  cloudConfig.room = DEFAULT_ROOM_ID;
+  try {
+    const raw = localStorage.getItem(CLOUD_CFG_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === "object") {
+        if (parsed.room && String(parsed.room).trim()) cloudConfig.room = String(parsed.room).trim();
+        if (parsed.url && String(parsed.url).trim()) cloudConfig.url = String(parsed.url).trim().replace(/\/+$/, "");
+        else if (parsed.explicitDisconnect) cloudConfig.url = "";
+      }
+    }
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("fb")) cloudConfig.url = params.get("fb").trim().replace(/\/+$/, "");
+    if (params.get("room")) cloudConfig.room = params.get("room").trim();
+  } catch (e) {}
+}
+
+function setCloudBadge(mode, text) {
+  const dot = document.getElementById("cloudDot");
+  const label = document.getElementById("cloudStatusText");
+  if (dot) dot.className = "cloud-dot" + (mode ? " " + mode : "");
+  if (label) label.textContent = text;
+}
+
+function getFirebaseEndpoint() {
+  if (!cloudConfig.url) return null;
+  const cleanUrl = cloudConfig.url.replace(/\/+$/, "");
+  const cleanRoom = (cloudConfig.room || DEFAULT_ROOM_ID).replace(/[^a-zA-Z0-9_-]/g, "_");
+  return cleanUrl + "/simulasi_npl/" + cleanRoom + ".json";
+}
+
+function openCloudModal() {
+  const modal = document.getElementById("cloudModal");
+  document.getElementById("firebaseUrlInput").value = cloudConfig.url || "";
+  document.getElementById("firebaseRoomInput").value = cloudConfig.room || DEFAULT_ROOM_ID;
+  document.getElementById("cloudModalStatus").textContent = cloudConfig.url
+    ? "Terhubung ke: " + getFirebaseEndpoint()
+    : "Belum terhubung ke cloud.";
+  if (modal) modal.classList.add("show");
+}
+
+function closeCloudModal() {
+  const modal = document.getElementById("cloudModal");
+  if (modal) modal.classList.remove("show");
+}
+
+async function saveCloudConfig() {
+  const st = document.getElementById("cloudModalStatus");
+  const rawUrl = document.getElementById("firebaseUrlInput").value.trim().replace(/\/+$/, "");
+  const rawRoom = document.getElementById("firebaseRoomInput").value.trim() || DEFAULT_ROOM_ID;
+  cloudConfig.url = rawUrl;
+  cloudConfig.room = rawRoom;
+  try {
+    localStorage.setItem(CLOUD_CFG_KEY, JSON.stringify({ url: rawUrl, room: rawRoom, explicitDisconnect: !rawUrl }));
+  } catch (e) {}
+  if (!rawUrl) {
+    stopCloudPolling();
+    setCloudBadge("", "Mode Lokal/Link");
+    st.textContent = "Sinkronisasi cloud dinonaktifkan.";
+    return;
+  }
+  st.textContent = "Menghubungkan ke server...";
+  const ok = await pullFromCloud(true);
+  if (ok) {
+    startCloudPolling();
+    st.style.color = "var(--success)";
+    st.textContent = "Berhasil terhubung!";
+  }
+}
+
+async function manualPullFromCloud() {
+  if (!getFirebaseEndpoint()) return;
+  await pullFromCloud(false);
+}
+
+async function pushToCloud() {
+  const endpoint = getFirebaseEndpoint();
+  if (!endpoint || isApplyingRemote) return;
+  const payload = buildPersistPayload();
+  payload.updatedAt = Date.now();
+  lastCloudHash = JSON.stringify({ expansions: payload.expansions, fastar: payload.fastar, targetNplValue: payload.targetNplValue, modified: payload.modified });
+  setCloudBadge("syncing", "Menyimpan ke Cloud...");
+  try {
+    const res = await fetch(endpoint, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    setCloudBadge("online", "Online • Sync Bersama");
+  } catch (err) {
+    setCloudBadge("error", "Gagal Sync Cloud");
+  }
+}
+
+function scheduleCloudPush() {
+  if (!getFirebaseEndpoint() || isApplyingRemote) return;
+  clearTimeout(cloudPushTimer);
+  cloudPushTimer = setTimeout(pushToCloud, 600);
+}
+
+async function pullFromCloud(pushIfEmpty = false) {
+  const endpoint = getFirebaseEndpoint();
+  if (!endpoint) return false;
+  try {
+    await pullMasterDataFromCloud();
+    const res = await fetch(endpoint, { cache: "no-store" });
+    if (!res.ok) throw new Error("HTTP " + res.status);
+    const remote = await res.json();
+    if (!remote || typeof remote !== "object") {
+      if (pushIfEmpty) await pushToCloud();
+      setCloudBadge("online", "Online • Sync Bersama");
+      return true;
+    }
+    const remoteSig = JSON.stringify({ expansions: remote.expansions || {}, fastar: remote.fastar || {}, targetNplValue: remote.targetNplValue || 5.0, modified: remote.modified || [] });
+    if (remoteSig !== lastCloudHash) {
+      isApplyingRemote = true;
+      lastCloudHash = remoteSig;
+      applyRemoteStateObject(remote);
+      isApplyingRemote = false;
+    }
+    setCloudBadge("online", "Online • Sync Bersama");
+    return true;
+  } catch (err) {
+    setCloudBadge("error", "Koneksi Cloud Error");
+    return false;
+  }
+}
+
+function applyRemoteStateObject(saved) {
+  state = buildFreshState();
+  if (Array.isArray(saved.modified)) {
+    const mapById = new Map(saved.modified.map(x => [Number(x[0]), { action: x[1], payAmount: x[2], note: x[3] || "", dpd: Number(x[4]) || 0, jatuhTempo: x[5] || "" }]));
+    state.forEach(d => {
+      const hit = mapById.get(Number(d.id));
+      if (hit) {
+        d.action = normalizeAction(hit.action);
+        d.payAmount = Math.max(0, Math.min(d.bakiAwal, parseFloat(hit.payAmount) || 0));
+        d.note = String(hit.note || "");
+        if (hit.dpd > 0) d.dpd = Math.max(0, Math.round(hit.dpd));
+        if (hit.jatuhTempo) d.jatuhTempo = String(hit.jatuhTempo).trim();
+      }
+    });
+  }
+  if (saved.expansions) ["CABANG", "NGADIROJO", "PUNUNG", "ARJOSARI"].forEach(u => { if (isFinite(parseFloat(saved.expansions[u]))) expansions[u] = parseFloat(saved.expansions[u]); });
+  if (saved.fastar) ["CABANG", "NGADIROJO", "PUNUNG", "ARJOSARI"].forEach(u => { if (isFinite(parseFloat(saved.fastar[u]))) fastar[u] = parseFloat(saved.fastar[u]); });
+  if (isFinite(parseFloat(saved.targetNplValue))) {
+    targetNplValue = parseFloat(saved.targetNplValue);
+    document.getElementById("targetNplInput").value = targetNplValue.toFixed(2);
+  }
+  render();
+}
+
+function startCloudPolling() {
+  stopCloudPolling();
+  if (!getFirebaseEndpoint()) return;
+  cloudPollTimer = setInterval(() => { if (document.visibilityState === "visible") pullFromCloud(false); }, 4000);
+}
+
+function stopCloudPolling() {
+  if (cloudPollTimer) { clearInterval(cloudPollTimer); cloudPollTimer = null; }
+}
+
+const MASTER_DATA_PASSWORD = "PPK021";
+let masterDataMeta = { label: "MM021.csv (Bawaan)", updatedAt: null, isCustom: false };
+
+function normalizeUnitName(rawUnit) {
+  if (!rawUnit) return null;
+  const u = String(rawUnit).trim().toUpperCase();
+  if (u.includes("CABANG") || u === "021" || u === "KPO" || u === "UTAMA") return "CABANG";
+  if (u.includes("NGADIROJO")) return "NGADIROJO";
+  if (u.includes("PUNUNG")) return "PUNUNG";
+  if (u.includes("ARJOSARI")) return "ARJOSARI";
+  return null;
+}
+
+function parseFlexibleNumberMaster(raw) {
+  if (typeof raw === "number") return isFinite(raw) ? raw : NaN;
+  let s = String(raw || "").trim().replace(/rp/gi, "").replace(/\s+/g, "");
+  if (!s) return NaN;
+  let neg = false;
+  if (s.startsWith("(") && s.endsWith(")")) { neg = true; s = s.slice(1, -1); }
+  s = s.replace(/[^0-9.,-]/g, "");
+  if (!s) return NaN;
+  const hasComma = s.includes(","), hasDot = s.includes(".");
+  if (hasComma && hasDot) {
+    s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+  } else if (hasComma) {
+    const parts = s.split(",");
+    s = (parts.length === 2 && parts[1].length <= 2) ? (parts[0] + "." + parts[1]) : s.replace(/,/g, "");
+  } else if (hasDot) {
+    const parts = s.split(".");
+    if (parts.length > 2 || (parts.length === 2 && parts[1].length === 3)) s = s.replace(/\./g, "");
+  }
+  const val = parseFloat(s);
+  return isFinite(val) ? (neg ? -val : val) : NaN;
+}
+
+function loadMasterDataFromStorage() {
+  try {
+    const raw = window.localStorage && window.localStorage.getItem(MASTER_DATA_KEY);
+    if (!raw) return;
+    const obj = JSON.parse(raw);
+    if (obj && obj.data) {
+      const units = ["CABANG", "NGADIROJO", "PUNUNG", "ARJOSARI"];
+      if (units.every(u => obj.data[u] && typeof obj.data[u].kyd === "number" && Array.isArray(obj.data[u].debtors))) {
+        RAW_DATA = obj.data;
+        if (obj.meta) masterDataMeta = Object.assign(masterDataMeta, obj.meta);
+      }
+    }
+  } catch (e) {}
+}
+
+function saveMasterDataToStorage() {
+  try {
+    if (window.localStorage) window.localStorage.setItem(MASTER_DATA_KEY, JSON.stringify({ data: RAW_DATA, meta: masterDataMeta }));
+  } catch (e) {}
+}
+
+function updateHeaderSubtitle() {
+  const sub = document.getElementById("headerSubtitle");
+  if (!sub) return;
+  let totalNpl = 0, totalKol2 = 0;
+  Object.values(RAW_DATA).forEach(u => {
+    (u.debtors || []).forEach(d => { if (Number(d[1]) === 2) totalKol2++; else totalNpl++; });
+  });
+  const srcLabel = masterDataMeta.label || "MM021.csv";
+  const kol2Text = totalKol2 > 0 ? ` &amp; ${totalKol2} Debitur KOL 2` : "";
+  sub.innerHTML = `Basis Data: <strong>${srcLabel}</strong> &bull; ${totalNpl} Debitur NPL${kol2Text} (Cabang, Ngadirojo, Punung, Arjosari)`;
+}
+
+function openMasterDataModal() {
+  const modal = document.getElementById("masterDataModal");
+  document.getElementById("masterDataModalBox").classList.remove("xl");
+  document.getElementById("mdPwdInput").value = "";
+  document.getElementById("mdPwdErr").textContent = "";
+  document.getElementById("mdActionStatus").textContent = "";
+  document.getElementById("mdAuthStep").style.display = "block";
+  document.getElementById("mdEditorStep").style.display = "none";
+  const totalDeb = Object.values(RAW_DATA).reduce((acc, u) => acc + u.debtors.length, 0);
+  document.getElementById("mdMetaBadge").textContent = `${totalDeb} Debitur Aktif`;
+  if (modal) modal.classList.add("show");
+}
+
+function closeMasterDataModal() {
+  const modal = document.getElementById("masterDataModal");
+  if (modal) modal.classList.remove("show");
+}
+
+function verifyMasterDataPwd() {
+  const val = document.getElementById("mdPwdInput").value.trim();
+  if (val !== MASTER_DATA_PASSWORD) {
+    document.getElementById("mdPwdErr").textContent = "Password salah!";
+    return;
+  }
+  document.getElementById("masterDataModalBox").classList.add("xl");
+  document.getElementById("mdAuthStep").style.display = "none";
+  document.getElementById("mdEditorStep").style.display = "block";
+  switchMdTab("PASTE");
+  renderMdKydInputs();
+}
+
+function switchMdTab(tabName) {
+  const tabs = { PASTE: ["mdTabBtnPaste", "mdPanelPaste"], KYD: ["mdTabBtnKyd", "mdPanelKyd"], BACKUP: ["mdTabBtnBackup", "mdPanelBackup"] };
+  Object.keys(tabs).forEach(k => {
+    document.getElementById(tabs[k][0]).classList.toggle("active", k === tabName);
+    document.getElementById(tabs[k][1]).style.display = k === tabName ? "block" : "none";
+  });
+  if (tabName === "KYD") renderMdKydInputs();
+}
+
+function renderMdKydInputs() {
+  const grid = document.getElementById("mdKydGrid");
+  if (!grid) return;
+  grid.innerHTML = ["CABANG", "NGADIROJO", "PUNUNG", "ARJOSARI"].map(u => {
+    const val = RAW_DATA[u] ? RAW_DATA[u].kyd : 0;
+    return `<div class="md-kyd-card"><label>KYD Awal ${u} (Rp)</label><input type="text" id="md_kyd_${u}" value="${fmtAccounting(val, false, 2)}"></div>`;
+  }).join("");
+}
+
+function normalizeJatuhTempoDate(rawVal) {
+  if (!rawVal) return "";
+  let s = String(rawVal).trim();
+  if (!s || s === "-" || s === "0") return "";
+  const parsedDmyStrict = parseDDMMYYYY(s);
+  if (parsedDmyStrict) return formatDateToDDMMYYYY(parsedDmyStrict);
+  if (/^\d{8}$/.test(s)) {
+    const dt = new Date(Number(s.slice(0, 4)), Number(s.slice(4, 6)) - 1, Number(s.slice(6, 8)));
+    return formatDateToDDMMYYYY(dt) || s;
+  }
+  const isoMatch = s.match(/^(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})/);
+  if (isoMatch) return formatDateToDDMMYYYY(new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]))) || s;
+  const dmyMatch = s.match(/^(\d{1,2})[-\/](\d{1,2})[-\/](\d{2,4})/);
+  if (dmyMatch) {
+    let yr = Number(dmyMatch[3]);
+    if (yr < 100) yr = yr >= 70 ? 1900 + yr : 2000 + yr;
+    return formatDateToDDMMYYYY(new Date(yr, Number(dmyMatch[2]) - 1, Number(dmyMatch[1]))) || s;
+  }
+  return s;
+}
+
+function formatJtTyping(raw) {
+  const digits = String(raw || '').replace(/\D/g, '').slice(0, 8);
+  if (digits.length <= 2) return digits;
+  if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+  return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+}
+
+function parseMasterPasteText(text) {
+  const lines = String(text || "").split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const validRows = [], errors = [];
+  lines.forEach((line, idx) => {
+    let cols = line.split("\t");
+    if (cols.length < 4 && line.includes(";")) cols = line.split(";");
+    if (cols.length < 4 && line.includes(",")) cols = line.split(",");
+    cols = cols.map(c => c.trim().replace(/^"|"$/g, ""));
+    if (cols.length < 4) return;
+    const unit = normalizeUnitName(cols[0]);
+    const nama = cols[1].toUpperCase();
+    if (idx === 0 && !unit && /unit|nama|debitur/i.test(line)) return;
+    let skim = "-", kol = NaN, baki = NaN, dpd = 0, jatuhTempo = "";
+    if (cols.length >= 6) {
+      skim = (cols[2] || "-").toUpperCase();
+      kol = parseInt(String(cols[3]).replace(/[^0-9]/g, ""), 10);
+      dpd = Math.max(0, Math.round(parseFlexibleNumberMaster(cols[4]) || 0));
+      baki = parseFlexibleNumberMaster(cols[5]);
+      if (cols[6]) jatuhTempo = normalizeJatuhTempoDate(cols[6]);
+    } else if (cols.length === 5) {
+      kol = parseInt(String(cols[2]).replace(/[^0-9]/g, ""), 10);
+      const c3 = parseFlexibleNumberMaster(cols[3]), c4 = parseFlexibleNumberMaster(cols[4]);
+      if (c3 <= 10000 && c4 >= 10000) { dpd = Math.round(c3); baki = c4; }
+      else { baki = c3; dpd = Math.round(c4 || 0); }
+    } else {
+      kol = parseInt(String(cols[2]).replace(/[^0-9]/g, ""), 10);
+      baki = parseFlexibleNumberMaster(cols[3]);
+    }
+    if (!unit || !nama || ![2, 3, 4, 5].includes(kol) || !isFinite(baki) || baki <= 0) {
+      errors.push(`Baris ${idx + 1}: unit="${cols[0]}", kol="${cols[2] || cols[3]}", baki="${cols[5] || cols[3]}"`);
+      return;
+    }
+    validRows.push({ unit, nama, skim, kol, baki, dpd, jatuhTempo });
+  });
+  return { validRows, errors };
+}
+
+function previewMasterPaste() {
+  const box = document.getElementById("mdPreviewBox");
+  const txt = document.getElementById("mdPasteInput").value;
+  if (!txt.trim()) { box.innerHTML = 'Pratinjau hasil pembacaan akan muncul di sini...'; return; }
+  const { validRows, errors } = parseMasterPasteText(txt);
+  const sampleErr = errors.slice(0, 3).join("; ");
+  box.innerHTML = `<strong>Terbaca ${validRows.length} debitur valid</strong> (Total: ${fmtRp(validRows.reduce((a, b) => a + b.baki, 0))})` +
+    (errors.length ? ` • <span style="color:var(--danger)">${errors.length} baris dilewati (${sampleErr})</span>` : '');
+}
+
+function handleMdFileUpload(inputEl) {
+  const statusEl = document.getElementById("mdActionStatus");
+  const file = inputEl.files && inputEl.files[0];
+  if (!file) return;
+  const fileName = file.name.toLowerCase();
+
+  if (fileName.endsWith(".xlsx") || fileName.endsWith(".xls")) {
+    if (typeof XLSX === "undefined") {
+      if (statusEl) {
+        statusEl.style.color = "var(--danger)";
+        statusEl.textContent = "Library Excel (SheetJS) belum termuat. Simpan file sebagai .CSV atau .TXT lalu upload ulang.";
+      }
+      inputEl.value = "";
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = e => {
+      try {
+        const data = new Uint8Array(e.target.result);
+        const wb = XLSX.read(data, { type: "array" });
+        const firstSheet = wb.SheetNames[0];
+        const ws = wb.Sheets[firstSheet];
+        const tsv = XLSX.utils.sheet_to_csv(ws, { FS: "\t", blankrows: false });
+        document.getElementById("mdPasteInput").value = tsv;
+        previewMasterPaste();
+        if (statusEl) {
+          statusEl.style.color = "var(--success)";
+          statusEl.textContent = `File Excel "${file.name}" (Sheet: ${firstSheet}) berhasil dibaca. Klik "Terapkan Perubahan" untuk menyimpan.`;
+        }
+      } catch (err) {
+        if (statusEl) {
+          statusEl.style.color = "var(--danger)";
+          statusEl.textContent = "Gagal membaca file Excel: " + err.message;
+        }
+      }
+    };
+    reader.readAsArrayBuffer(file);
+  } else {
+    const reader = new FileReader();
+    reader.onload = e => {
+      document.getElementById("mdPasteInput").value = e.target.result || "";
+      previewMasterPaste();
+      if (statusEl) {
+        statusEl.style.color = "var(--success)";
+        statusEl.textContent = `File "${file.name}" berhasil dibaca. Klik "Terapkan Perubahan" untuk menyimpan.`;
+      }
+    };
+    reader.readAsText(file);
+  }
+  inputEl.value = "";
+}
+
+function loadCurrentToPasteBox() {
+  const lines = ["UNIT\tNAMA DEBITUR\tSKIM KREDIT\tKOL\tTUNGGAKAN HARI\tBAKI DEBET\tJATUH TEMPO"];
+  ["CABANG", "NGADIROJO", "PUNUNG", "ARJOSARI"].forEach(u => {
+    (RAW_DATA[u].debtors || []).forEach(d => {
+      lines.push(`${u}\t${d[0]}\t${d[4]||"-"}\t${d[1]}\t${d[3]||0}\t${fmtAccounting(d[2], false, 2)}\t${d[5]||""}`);
+    });
+  });
+  document.getElementById("mdPasteInput").value = lines.join("\n");
+  previewMasterPaste();
+}
+
+function applyMasterDataChanges() {
+  const statusEl = document.getElementById("mdActionStatus");
+  const pasteVal = document.getElementById("mdPasteInput").value.trim();
+  const importMode = document.getElementById("mdImportMode").value;
+  const units = ["CABANG", "NGADIROJO", "PUNUNG", "ARJOSARI"];
+  units.forEach(u => {
+    const inp = document.getElementById("md_kyd_" + u);
+    if (inp) {
+      const val = parseFlexibleNumberMaster(inp.value);
+      if (isFinite(val) && val >= 0) RAW_DATA[u].kyd = val;
+    }
+  });
+  if (pasteVal) {
+    const { validRows, errors } = parseMasterPasteText(pasteVal);
+    if (validRows.length === 0) {
+      if (statusEl) {
+        statusEl.style.color = "var(--danger)";
+        statusEl.textContent = "Tidak ada baris debitur valid yang terbaca. Periksa nama unit (CABANG/NGADIROJO/PUNUNG/ARJOSARI), KOL (2-5), dan Baki Debet (> 0)." + (errors.length ? " Contoh: " + errors[0] : "");
+      }
+      return;
+    }
+    if (importMode === "REPLACE_ALL") units.forEach(u => { RAW_DATA[u].debtors = []; });
+    else new Set(validRows.map(r => r.unit)).forEach(u => { RAW_DATA[u].debtors = []; });
+    validRows.forEach(r => RAW_DATA[r.unit].debtors.push([r.nama, r.kol, r.baki, r.dpd || 0, r.skim || '-', r.jatuhTempo || '']));
+  }
+  const nowStr = new Date().toLocaleDateString("id-ID", { day: "2-digit", month: "short", year: "numeric" });
+  masterDataMeta = { label: `Nominatif Diperbarui (${nowStr})`, updatedAt: Date.now(), isCustom: true };
+  saveMasterDataToStorage();
+  clearPersistedPayload();
+  state = buildFreshState();
+  updateHeaderSubtitle();
+  render();
+  closeMasterDataModal();
+  if (getFirebaseEndpoint()) { pushMasterDataToCloud(); pushToCloud(); }
+}
+
+function exportMasterDataCSV() {
+  let csv = "UNIT,NAMA DEBITUR,SKIM KREDIT,KOL,TUNGGAKAN HARI,BAKI DEBET,JATUH TEMPO,KYD AWAL UNIT\n";
+  ["CABANG", "NGADIROJO", "PUNUNG", "ARJOSARI"].forEach(u => {
+    const kyd = RAW_DATA[u].kyd || 0;
+    (RAW_DATA[u].debtors || []).forEach(d => {
+      csv += `"${u}","${d[0]}","${d[4]||'-'}",${d[1]},${d[3]||0},${Number(d[2]).toFixed(2)},"${d[5]||''}",${Number(kyd).toFixed(2)}\n`;
+    });
+  });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+  a.download = "Master_Data_Nominatif_NPL_021.csv";
+  a.click();
+}
+
+function restoreDefaultMasterData() {
+  if (!confirm("Kembalikan Master Data ke data awal bawaan?")) return;
+  RAW_DATA = JSON.parse(JSON.stringify(DEFAULT_RAW_DATA));
+  masterDataMeta = { label: "MM021.csv (Bawaan)", updatedAt: null, isCustom: false };
+  try { if (window.localStorage) window.localStorage.removeItem(MASTER_DATA_KEY); } catch (e) {}
+  clearPersistedPayload();
+  state = buildFreshState();
+  updateHeaderSubtitle();
+  render();
+  closeMasterDataModal();
+}
+
+function getMasterFirebaseEndpoint() {
+  if (!cloudConfig.url) return null;
+  return cloudConfig.url.replace(/\/+$/, "") + "/simulasi_npl/" + (cloudConfig.room || DEFAULT_ROOM_ID).replace(/[^a-zA-Z0-9_-]/g, "_") + "_master.json";
+}
+
+async function pushMasterDataToCloud() {
+  const ep = getMasterFirebaseEndpoint();
+  if (!ep) return;
+  try { await fetch(ep, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ data: RAW_DATA, meta: masterDataMeta }) }); } catch (e) {}
+}
+
+async function pullMasterDataFromCloud() {
+  const ep = getMasterFirebaseEndpoint();
+  if (!ep) return;
+  try {
+    const res = await fetch(ep, { cache: "no-store" });
+    if (!res.ok) return;
+    const remote = await res.json();
+    if (remote && remote.data && remote.meta && (remote.meta.updatedAt || 0) > (masterDataMeta.updatedAt || 0)) {
+      RAW_DATA = remote.data;
+      masterDataMeta = remote.meta;
+      saveMasterDataToStorage();
+      state = buildFreshState();
+      updateHeaderSubtitle();
+      render();
+    }
+  } catch (e) {}
+}
+
+function downloadLaporanPDF() {
+  const unitAktif = activeTab || "KONSOLIDASI";
+  const allUnits = Object.keys(RAW_DATA);
+  const targetUnits = unitAktif === "KONSOLIDASI" ? allUnits : [unitAktif];
+  const targetPct = parseFloat(document.getElementById("targetNplInput")?.value) || targetNplValue || 5.0;
+
+  const now = new Date();
+  const bulan = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
+  const tglCetak = `${String(now.getDate()).padStart(2,"0")} ${bulan[now.getMonth()]} ${now.getFullYear()} (${String(now.getHours()).padStart(2,"0")}.${String(now.getMinutes()).padStart(2,"0")} WIB)`;
+  const basisData = masterDataMeta.label || "Nominatif Diperbarui";
+
+  const fmt = (n) => fmtAccounting(n, false, 2);
+  const pct = (n) => `${Number(n || 0).toFixed(2)}%`;
+
+  const mTot = calcMetrics(unitAktif);
+  let noaAwalTot = 0, noaNowTot = 0;
+  const rowsUnit = [];
+  const listDebitur = [];
+
+  const kat = {
+    LANCAR: { label: "Kembali Lancar (KOL 1)", noa: 0, awal: 0, aksi: 0, sisa: 0 },
+    UPGRADE: { label: "Upgrade (Membaik ke KOL 2 / Lancar)", noa: 0, awal: 0, aksi: 0, sisa: 0 },
+    DOWNGRADE_NPL: { label: "Downgrade (KOL 2 Turun ke KOL 3)", noa: 0, awal: 0, aksi: 0, sisa: 0 },
+    ANGSURAN_POKOK: { label: "Pembayaran Angsuran Pokok", noa: 0, awal: 0, aksi: 0, sisa: 0 },
+    LUNAS: { label: "Pelunasan Penuh (Lunas)", noa: 0, awal: 0, aksi: 0, sisa: 0 },
+    KLAIM_ASURANSI: { label: "Penyelesaian Klaim Asuransi", noa: 0, awal: 0, aksi: 0, sisa: 0 },
+    WRITEOFF: { label: "Hapus Buku (Write-Off)", noa: 0, awal: 0, aksi: 0, sisa: 0 }
+  };
+
+  const labelSkenario = {
+    LANCAR: "Lancar (KOL 1)",
+    UPGRADE: "Upgrade",
+    DOWNGRADE_NPL: "Downgrade ke KOL 3",
+    ANGSURAN_POKOK: "Angsuran Pokok",
+    LUNAS: "Lunas",
+    KLAIM_ASURANSI: "Klaim Asuransi",
+    WRITEOFF: "Hapus Buku (WO)"
+  };
+
+  targetUnits.forEach(u => {
+    const mu = calcMetrics(u);
+    let uNoaAwal = 0, uNoaNow = 0;
+
+    state.filter(d => d.unit === u).forEach(d => {
+      const act = normalizeAction(d.action);
+      const awalKol = Number(d.kolAwal) || 2;
+      const effKol = getEffectiveKol(d);
+      const sisaNpl = getSimRemNpl(d);
+
+      if (awalKol >= 3) uNoaAwal++;
+      if (effKol >= 3 && sisaNpl > 0.009) uNoaNow++;
+
+      if (act !== "NONE" && kat[act]) {
+        const nomAksi = (act === "LANCAR" || act === "DOWNGRADE_NPL" || act === "UPGRADE") ? d.bakiAwal : (Number(d.payAmount) || 0);
+        kat[act].noa++;
+        kat[act].awal += d.bakiAwal;
+        kat[act].aksi += nomAksi;
+        kat[act].sisa += sisaNpl;
+
+        const effLabel = effKol === 0 ? "Lunas/WO" : (effKol === 1 ? "Lancar (KOL 1)" : `KOL ${effKol}`);
+        listDebitur.push({
+          unit: u,
+          nama: d.nama,
+          skim: d.skim || "-",
+          kol: `KOL ${awalKol} → ${effLabel}`,
+          sken: labelSkenario[act] || act,
+          awal: d.bakiAwal,
+          aksi: nomAksi,
+          sisa: sisaNpl,
+          ket: (d.note && String(d.note).trim()) ? d.note : "-"
+        });
+      }
+    });
+
+    noaAwalTot += uNoaAwal;
+    noaNowTot += uNoaNow;
+    rowsUnit.push({ unit: u, kydAwal: mu.kydBase, kydSim: mu.kydSim, noaAwal: uNoaAwal, nplAwal: mu.nplBase, pAwal: mu.ratioBase, noaNow: uNoaNow, nplNow: mu.nplSim, pNow: mu.ratioSim });
+  });
+
+  const deltaRasio = mTot.ratioSim - mTot.ratioBase;
+  const deltaNpl = mTot.nplSim - mTot.nplBase;
+
+  let rNoa = 0, rAwal = 0, rAksi = 0, rSisa = 0;
+  Object.values(kat).forEach(v => { rNoa += v.noa; rAwal += v.awal; rAksi += v.aksi; rSisa += v.sisa; });
+
+  const win = window.open("", "_blank", "width=880,height=1120");
+  if (!win) return alert("Izinkan pop-up browser untuk mengunduh/mencetak laporan PDF.");
+
+  win.document.write(`<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Laporan NPL ${unitAktif}</title><style>
+    @page{size:A4 portrait;margin:9mm}*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI',Arial,sans-serif}
+    body{color:#0f172a;font-size:7.4pt;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+    .hdr{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #1e3a8a;padding-bottom:6px;margin-bottom:8px}
+    .hdr h1{font-size:10pt;font-weight:900;color:#1e3a8a}.hdr p,.meta{font-size:6.8pt;color:#475569}.meta{text-align:right}
+    .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;padding-bottom:8px;border-bottom:1px solid #bfdbfe;margin-bottom:8px}
+    .kpi{border:1px solid #e2e8f0;border-left:3px solid #1e3a8a;border-radius:4px;padding:5px 7px;background:#f8fafc}
+    .kpi .t{font-size:6.2pt;font-weight:700;color:#475569}.kpi .v{font-size:9.3pt;font-weight:800;margin:2px 0}.kpi .f{font-size:6.2pt;color:#64748b}
+    .sec{font-size:8.4pt;font-weight:700;color:#1e3a8a;margin:7px 0 4px}
+    table{width:100%;border-collapse:collapse;margin-bottom:6px;font-size:6.9pt}
+    th{background:#1e3a8a;color:#fff;font-weight:700;padding:4px 5px;border:1px solid #1e3a8a;text-align:left}
+    td{padding:3.3px 5px;border:1px solid #e2e8f0}tr:nth-child(even) td{background:#f8fafc}
+    tr.tot td{background:#eff6ff!important;font-weight:700;color:#1e3a8a;border-top:1.5px solid #1e3a8a;border-bottom:1.5px solid #1e3a8a}
+    .r{text-align:right;font-variant-numeric:tabular-nums}.c{text-align:center}.b{font-weight:700}.red{color:#dc2626;font-weight:700}.grn{color:#059669;font-weight:700}
+  </style></head><body>
+    <div class="hdr"><div><h1>LAPORAN MONITORING &amp; SIMULASI NPL (${unitAktif})</h1><p>Basis Data: ${basisData}</p></div><div class="meta"><div>Tanggal Cetak: ${tglCetak}</div><div>Target Rasio NPL: <b>${pct(targetPct)}</b></div></div></div>
+    <div class="kpis">
+      <div class="kpi"><div class="t">RASIO NPL TERKINI (SIMULASI)</div><div class="v ${mTot.ratioSim>targetPct?'red':'grn'}">${pct(mTot.ratioSim)}</div><div class="f">Awal: ${pct(mTot.ratioBase)} (${deltaRasio>=0?'+':''}${pct(deltaRasio)})</div></div>
+      <div class="kpi"><div class="t">OUTSTANDING NPL TERKINI</div><div class="v">Rp ${fmt(mTot.nplSim)}</div><div class="f">NOA: ${noaNowTot} deb (Awal: ${noaAwalTot} deb)</div></div>
+      <div class="kpi"><div class="t">PERUBAHAN NOMINAL NPL</div><div class="v ${deltaNpl>0?'red':'grn'}">Rp ${fmt(Math.abs(deltaNpl))}</div><div class="f">Awal: Rp ${fmt(mTot.nplBase)}</div></div>
+      <div class="kpi"><div class="t">TOTAL POSISI KYD SIMULASI</div><div class="v">Rp ${fmt(mTot.kydSim)}</div><div class="f">Awal: Rp ${fmt(mTot.kydBase)}</div></div>
+    </div>
+    <div class="sec">1. Update Posisi NPL &amp; KYD per Unit Kerja</div>
+    <table><thead><tr><th>Unit Kerja</th><th class="r">KYD Awal (Rp)</th><th class="r">KYD Simulasi (Rp)</th><th class="c">NOA Awal</th><th class="r">NPL Awal (Rp)</th><th class="r">NPL Awal (%)</th><th class="c">NOA Terkini</th><th class="r">NPL Terkini (Rp)</th><th class="r">NPL Terkini (%)</th></tr></thead><tbody>
+      ${rowsUnit.map(x=>`<tr><td class="b">${x.unit}</td><td class="r">${fmt(x.kydAwal)}</td><td class="r">${fmt(x.kydSim)}</td><td class="c">${x.noaAwal}</td><td class="r">${fmt(x.nplAwal)}</td><td class="r">${pct(x.pAwal)}</td><td class="c b">${x.noaNow}</td><td class="r b">${fmt(x.nplNow)}</td><td class="r ${x.pNow>targetPct?'red':'grn'}">${pct(x.pNow)}</td></tr>`).join("")}
+      <tr class="tot"><td>TOTAL ${unitAktif}</td><td class="r">${fmt(mTot.kydBase)}</td><td class="r">${fmt(mTot.kydSim)}</td><td class="c">${noaAwalTot}</td><td class="r">${fmt(mTot.nplBase)}</td><td class="r">${pct(mTot.ratioBase)}</td><td class="c">${noaNowTot}</td><td class="r">${fmt(mTot.nplSim)}</td><td class="r">${pct(mTot.ratioSim)}</td></tr>
+    </tbody></table>
+    <div class="sec">2. Rekapitulasi Upgrade, Downgrade &amp; Penyelesaian</div>
+    <table><thead><tr><th>Kategori Skenario / Pergerakan</th><th class="c">NOA</th><th class="r">Baki Debet Awal (Rp)</th><th class="r">Nominal Aksi / Angsuran (Rp)</th><th class="r">Sisa NPL Simulasi (Rp)</th></tr></thead><tbody>
+      ${Object.entries(kat).map(([k,v])=>`<tr><td>${v.label}</td><td class="c b">${v.noa}</td><td class="r">${fmt(v.awal)}</td><td class="r ${k==='DOWNGRADE_NPL'&&v.aksi>0?'red':'grn'}">${fmt(v.aksi)}</td><td class="r">${fmt(v.sisa)}</td></tr>`).join("")}
+      <tr class="tot"><td>TOTAL PERGERAKAN SIMULASI</td><td class="c">${rNoa}</td><td class="r">${fmt(rAwal)}</td><td class="r">${fmt(rAksi)}</td><td class="r">${fmt(rSisa)}</td></tr>
+    </tbody></table>
+    <div class="sec">3. Rincian Debitur Simulasi (Perubahan Kolektibilitas &amp; Penyelesaian)</div>
+    <table><thead><tr><th class="c" style="width:24px">No</th><th>Unit</th><th>Nama Debitur</th><th>Skim</th><th class="c">Perubahan KOL</th><th>Skenario</th><th class="r">Baki Awal (Rp)</th><th class="r">Nominal Aksi (Rp)</th><th class="r">Sisa NPL (Rp)</th><th>Keterangan</th></tr></thead><tbody>
+      ${listDebitur.length===0?`<tr><td colspan="10" class="c" style="color:#64748b;padding:7px">Belum ada debitur simulasi pada tampilan ini.</td></tr>`:listDebitur.map((d,i)=>`<tr><td class="c">${i+1}</td><td>${d.unit}</td><td class="b">${d.nama}</td><td>${d.skim}</td><td class="c b">${d.kol}</td><td class="b">${d.sken}</td><td class="r">${fmt(d.awal)}</td><td class="r">${fmt(d.aksi)}</td><td class="r">${fmt(d.sisa)}</td><td>${d.ket}</td></tr>`).join("")}
+    </tbody></table>
+    <script>window.onload=()=>setTimeout(()=>window.print(),250)<\/script>
+  </body></html>`);
+  win.document.close();
+}
+
+(function initFitPageMode() {
+  const FIT_KEY = 'SIMULASI021_FIT_PAGE_MODE';
+  function applyFitState(isFit) {
+    document.body.classList.toggle('fit-screen-mode', Boolean(isFit));
+    const btn = document.getElementById('btnFitPageToggle');
+    if (btn) {
+      btn.classList.toggle('active', Boolean(isFit));
+      btn.textContent = isFit ? 'Fit Page: ON' : 'Fit Page';
+    }
+  }
+  window.addEventListener('DOMContentLoaded', () => {
+    const btn = document.getElementById('btnFitPageToggle');
+    if (btn) {
+      btn.addEventListener('click', () => {
+        const next = !document.body.classList.contains('fit-screen-mode');
+        try { localStorage.setItem(FIT_KEY, next ? '1' : '0'); } catch (e) {}
+        applyFitState(next);
+      });
+    }
+    let savedFit = true;
+    try { const v = localStorage.getItem(FIT_KEY); if (v !== null) savedFit = v === '1'; } catch (e) {}
+    applyFitState(savedFit);
+  });
+})();
+
+window.addEventListener('DOMContentLoaded', async () => {
+  loadMasterDataFromStorage();
+  updateHeaderSubtitle();
+  loadFromStorage();
+  document.getElementById('targetNplInput').value = targetNplValue.toFixed(2);
+  render();
+  loadCloudConfig();
+  if (getFirebaseEndpoint()) {
+    setCloudBadge("syncing", "Menghubungkan...");
+    await pullFromCloud(true);
+    startCloudPolling();
+  }
+});
+</script>
+</body>
+</html>
